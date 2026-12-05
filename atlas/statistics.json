@@ -173,8 +173,8 @@
         "path": "RELEASE_GATE_REPORT.md"
       },
       {
-        "commits": 3,
-        "lines": 88,
+        "commits": 4,
+        "lines": 94,
         "path": "atlas/README.md"
       },
       {
@@ -183,18 +183,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 3,
-        "lines": 174,
+        "commits": 4,
+        "lines": 188,
         "path": "atlas/page.json"
       },
       {
-        "commits": 3,
-        "lines": 403,
+        "commits": 4,
+        "lines": 437,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 3,
-        "lines": 1117,
+        "commits": 4,
+        "lines": 1123,
         "path": "atlas/structure.json"
       },
       {
@@ -203,13 +203,13 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 7,
-        "lines": 6615,
+        "commits": 8,
+        "lines": 8184,
         "path": "site/package-lock.json"
       },
       {
-        "commits": 2,
-        "lines": 9,
+        "commits": 3,
+        "lines": 11,
         "path": "site/package.json"
       },
       {
@@ -233,9 +233,17 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2026-12-05T18:33:04.088Z",
+  "generatedAt": "2026-12-05T19:22:51.619Z",
   "generatedFrom": {
-    "commit": "1d4c0fd511d0c8808f0f471252af3188c0e262a9"
+    "commit": "29fbfdbd3435d3e9c3cf1e907d58388638baf4b2"
+  },
+  "packageImports": {
+    "filesWithLeftOutImports": 0,
+    "importSitesNotPackageNames": 0,
+    "importSitesPackageInternal": 0,
+    "importSitesResolvedInRepository": 0,
+    "namesLeftOut": {},
+    "namesLeftOutOmitted": 0
   },
   "pairs": [],
   "parameters": {
@@ -248,16 +256,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2026-11-12T18:34:23-05:00",
+    "headDate": "2026-12-05T14:06:36-05:00",
     "inScopeFiles": 115,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 19,
+    "qualifyingCommits": 20,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-05-16T23:34:23.000Z",
+    "since": "2026-06-08T19:06:36.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
