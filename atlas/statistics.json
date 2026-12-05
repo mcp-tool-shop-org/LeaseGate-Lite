@@ -158,8 +158,8 @@
         "path": ".github/dependabot.yml"
       },
       {
-        "commits": 6,
-        "lines": 27,
+        "commits": 7,
+        "lines": 29,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -173,8 +173,8 @@
         "path": "RELEASE_GATE_REPORT.md"
       },
       {
-        "commits": 2,
-        "lines": 80,
+        "commits": 3,
+        "lines": 88,
         "path": "atlas/README.md"
       },
       {
@@ -183,18 +183,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 2,
-        "lines": 157,
+        "commits": 3,
+        "lines": 174,
         "path": "atlas/page.json"
       },
       {
-        "commits": 2,
-        "lines": 356,
+        "commits": 3,
+        "lines": 403,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 2,
-        "lines": 1105,
+        "commits": 3,
+        "lines": 1117,
         "path": "atlas/structure.json"
       },
       {
@@ -203,8 +203,8 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 6,
-        "lines": 6362,
+        "commits": 7,
+        "lines": 6615,
         "path": "site/package-lock.json"
       },
       {
@@ -233,9 +233,9 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2026-11-11T22:01:49.590Z",
+  "generatedAt": "2026-12-05T18:33:04.088Z",
   "generatedFrom": {
-    "commit": "293eddd22567b2f0449f730f1dd8cdd83cd08f05"
+    "commit": "1d4c0fd511d0c8808f0f471252af3188c0e262a9"
   },
   "pairs": [],
   "parameters": {
@@ -248,16 +248,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2026-10-15T11:48:02-07:00",
+    "headDate": "2026-11-12T18:34:23-05:00",
     "inScopeFiles": 115,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 17,
+    "qualifyingCommits": 19,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-04-18T18:48:02.000Z",
+    "since": "2026-05-16T23:34:23.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
