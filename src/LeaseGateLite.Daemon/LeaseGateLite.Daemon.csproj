@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- Daemon is Windows-only (PerformanceCounter, GlobalMemoryStatusEx) -->
     <NoWarn>CA1416</NoWarn>
   </PropertyGroup>

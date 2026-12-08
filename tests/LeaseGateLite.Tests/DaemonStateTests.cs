@@ -943,4 +943,77 @@ public sealed class DaemonStateTests
         Assert.Equal("Performance", overrideB.PresetName);
         Assert.Equal(14, overrideB.MaxConcurrency);
     }
+
+    [Fact]
+    public void ApplyConfig_NullAndInvalidEnums_AreRejectedWithoutThrowing()
+    {
+        var state = CreateState();
+
+        var nullResult = state.ApplyConfig(null!);
+        Assert.False(nullResult.Success);
+        Assert.Contains(nullResult.Errors, e => e.Field == "config");
+
+        var config = state.GetConfig();
+        config.CooldownBehavior = (CooldownBehavior)999;
+        config.OverflowBehavior = (OverflowBehavior)888;
+
+        var enumResult = state.ApplyConfig(config);
+        Assert.False(enumResult.Success);
+        Assert.Contains(enumResult.Errors, e => e.Field == nameof(LiteConfig.CooldownBehavior));
+        Assert.Contains(enumResult.Errors, e => e.Field == nameof(LiteConfig.OverflowBehavior));
+    }
+
+    [Fact]
+    public void SetAppProfile_TrimsClientAppId_AndRejectsOutOfRangeOverrides()
+    {
+        var state = CreateState();
+
+        var trimmedResult = state.SetAppProfile(new SetAppProfileRequest
+        {
+            ClientAppId = "  padded-app  ",
+            ProcessName = "proc",
+            MaxConcurrency = 4,
+            BackgroundCap = 2
+        });
+        Assert.True(trimmedResult.Success);
+
+        var profiles = state.GetProfiles();
+        Assert.Single(profiles.Overrides, o => o.ClientAppId == "padded-app");
+
+        var invalidResult = state.SetAppProfile(new SetAppProfileRequest
+        {
+            ClientAppId = "bad-app",
+            MaxConcurrency = 0
+        });
+        Assert.False(invalidResult.Success);
+        Assert.DoesNotContain(state.GetProfiles().Overrides, o => o.ClientAppId == "bad-app");
+    }
+
+    [Fact]
+    public void GetStatus_ClampsOutOfRangeMetrics_AndCountsAllQueuedApps()
+    {
+        var metrics = new FakeSystemMetrics
+        {
+            CpuPercent = 250,
+            AvailableRamPercent = -15
+        };
+        using var state = new DaemonState(metrics);
+        state.ResetConfig(apply: true);
+
+        for (var i = 0; i < 25; i++)
+        {
+            state.SimulateFlood(new SimulateFloodRequest
+            {
+                ClientAppId = $"many-app-{i}",
+                InteractiveRequests = 10,
+                BackgroundRequests = 10
+            });
+        }
+
+        var status = state.GetStatus();
+        Assert.Equal(100, status.CpuPercent);
+        Assert.Equal(0, status.AvailableRamPercent);
+        Assert.InRange(status.ActiveCalls, 0, status.EffectiveConcurrency);
+        Assert.InRange(status.InteractiveQueueDepth + status.BackgroundQueueDepth, 1, 500);
+    }
 }

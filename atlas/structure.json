@@ -17,20 +17,20 @@
           "path": ".github/ISSUE_TEMPLATE/feature_request.md"
         },
         {
-          "hash": "f38f52d7a9e95b668f55700352febd13e72f317fe2f578e7ea89b21d819b946e",
-          "path": ".github/SECURITY.md"
-        },
-        {
-          "hash": "61039dde5d68430f183521347e619f709613dd227a492fe29fa5f482d6f6ecdd",
+          "hash": "5e080706d8e4f0f167e3e857d39ee5e6366d9bbc3d19aacf8e2b230121e0ee2c",
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "21c623f244a4c4639442d9a5b63cb27ebf9a00c459bdc8630446e63f5b01751b",
+          "hash": "18d744e713b35ad929092b87ed1bf001c4b5c31c58f524f546698433ef75c79b",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "3d5bb4e5e7614d7116c95bd59ed0a74c9876ad323efe43e0abd121ed535a4de0",
+          "hash": "f7138f8ab0a4e87c1eb4f80d2cf4c6cf10bc9ae1f7601d4c168648f2cd8b23d3",
           "path": ".github/workflows/pages.yml"
+        },
+        {
+          "hash": "2b887c387c9dc83be03caee603b36b1cde920046823828d985e0e99072bea64c",
+          "path": ".github/workflows/scorecard.yml"
         }
       ],
       "globs": [
@@ -223,7 +223,7 @@
           "path": "src/LeaseGateLite.Contracts/EventModels.cs"
         },
         {
-          "hash": "11c0c110e19c9eaeaef66a0382f7a3e4ff6ab395d99ca6664e1ba378371cc47c",
+          "hash": "d482cb19639712e7f721889fc815c8fcc25d8c3768bbf7aec73c8355193ade6b",
           "path": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj"
         },
         {
@@ -237,6 +237,10 @@
         {
           "hash": "2447b16168340c293fdaa7e0379099264e04b3ee931e864974d3d426a24d388c",
           "path": "src/LeaseGateLite.Contracts/StatusModels.cs"
+        },
+        {
+          "hash": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb",
+          "path": "src/LeaseGateLite.Contracts/packages.lock.json"
         }
       ],
       "globs": [
@@ -262,7 +266,7 @@
           "path": "src/LeaseGateLite.Daemon/AutostartManager.cs"
         },
         {
-          "hash": "9b3e441ed245db56613654522bde097ed48566ce9adefd5fcd5dfdd3f7973c46",
+          "hash": "083c6dfff8ee17ff1f053982c6fd71cab1da11addba00749c05197640df0c060",
           "path": "src/LeaseGateLite.Daemon/DaemonState.cs"
         },
         {
@@ -270,7 +274,7 @@
           "path": "src/LeaseGateLite.Daemon/ISystemMetrics.cs"
         },
         {
-          "hash": "61d7b1fc45a046e8dd56cf52fd64699afb7da054606349e43f753f9f698fdcb2",
+          "hash": "07e540ee4c09f23fdb5f6ce91ec84b7b6ee65518332a561fe9469a0fb8e61bcb",
           "path": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj"
         },
         {
@@ -300,6 +304,10 @@
         {
           "hash": "2d8bb40059df22089b94c025be8baad5a869b72d4d755d199c872f03bfe6f225",
           "path": "src/LeaseGateLite.Daemon/appsettings.json"
+        },
+        {
+          "hash": "27498583cea6abbd23ee88aa92566e1d9e4ff505b0130d3f43bf238ff3ef3b78",
+          "path": "src/LeaseGateLite.Daemon/packages.lock.json"
         }
       ],
       "globs": [
@@ -360,6 +368,10 @@
           "path": "CHANGELOG.md"
         },
         {
+          "hash": "b67252fad18019ce101ef927b0a2913870abf94505d5332635a332c630fca9e8",
+          "path": "CONTRIBUTING.md"
+        },
+        {
           "hash": "b75b31f870904fc72a2bc47046e25443ad761787696bef1691c2ed12603794fb",
           "path": "ISSUE_REPORT.md"
         },
@@ -392,7 +404,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "737d84632f7a97b5a2bcdfcb856523ba372abf194cdd72daac1de9e8fa321bd9",
+          "hash": "e274fed78c3d6bfea90042357a7d0d2423866d42a8bbc36c8110a106b5bd2f22",
           "path": "README.md"
         },
         {
@@ -424,7 +436,7 @@
           "path": "SCORECARD.md"
         },
         {
-          "hash": "ef9e570f66f37cc22d84510cd088aed5a0ce78e6382085f0d6f35ca863c9a90d",
+          "hash": "d8bf1c4a29ee6f1d32893f4764dbd77371b5622e6d70690b7b162789f1caf030",
           "path": "SECURITY.md"
         },
         {
@@ -800,12 +812,20 @@
           "path": "tests/LeaseGateLite.Tests/AssemblyInfo.cs"
         },
         {
-          "hash": "bc76d05c65beafe80763e729c778c616f4f3a99296dbb4387847f0aa27450563",
+          "hash": "27972f5610aa51d1228f33c01b7a4164f68352789d76b2b5946065238edf1d3d",
           "path": "tests/LeaseGateLite.Tests/DaemonStateTests.cs"
         },
         {
-          "hash": "26a7c715f8014eb9c06480ec3cbb35340dc8f9f3ded67a1a5f76a00d326fb007",
+          "hash": "1c385f99cd34e99b261b40b5a72eac50652ae91096b73d2f041bf01767eee188",
+          "path": "tests/LeaseGateLite.Tests/Fuzz/DaemonPropertyFuzzTests.cs"
+        },
+        {
+          "hash": "b16e500e2ed1c0351393438f355162c7261f1390be59dc15a8a3bd5714e4c28f",
           "path": "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj"
+        },
+        {
+          "hash": "4d9eb3faf9fd1bcfc481417d8cd8af5880f4a500b8c6f96ed39cf60eb52b92d7",
+          "path": "tests/LeaseGateLite.Tests/packages.lock.json"
         }
       ],
       "globs": [
@@ -857,6 +877,14 @@
             "dotnet"
           ],
           "step": "Run tests"
+        },
+        {
+          "dir": "",
+          "job": "build-and-test",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Vulnerable packages"
         }
       ],
       "elsewhere": [],
@@ -1121,13 +1149,82 @@
         "actions/upload-pages-artifact"
       ],
       "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "19 14 * * 5",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
     }
   ],
   "edges": [],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "29fbfdbd3435d3e9c3cf1e907d58388638baf4b2",
-    "tracked": 110
+    "commit": "c6229f8a79a1813025d5fd3af11e7e2102beb1dc",
+    "tracked": 115
   },
   "landings": [
     {
@@ -1357,6 +1454,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 3,
+  "testFiles": 5,
   "unassigned": []
 }
