@@ -5,17 +5,17 @@ using LeaseGateLite.Contracts;
 
 namespace LeaseGateLite.Daemon;
 
-public sealed partial class DaemonState
+public sealed partial class DaemonState : IDisposable
 {
     private const int MaxQueuedItems = 500;
 
-    [GeneratedRegex(@"prompt\s*[:=].*", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"prompt\s*[:=].*", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 250)]
     private static partial Regex PromptRedactionRegex();
 
-    [GeneratedRegex(@"[A-Za-z]:\\[^""\r\n]*")]
+    [GeneratedRegex(@"[A-Za-z]:\\[^""\r\n]*", RegexOptions.None, matchTimeoutMilliseconds: 250)]
     private static partial Regex WindowsPathRegex();
 
-    [GeneratedRegex(@"/[^\s]+")]
+    [GeneratedRegex(@"/[^\s]+", RegexOptions.None, matchTimeoutMilliseconds: 250)]
     private static partial Regex UnixPathRegex();
     private const long MaxEventLogBytes = 5 * 1024 * 1024; // 5 MB
     private const int EventWriteBufferLimit = 50;
@@ -61,11 +61,19 @@ public sealed partial class DaemonState
     private string _degradedReason = string.Empty;
     private bool _backgroundPaused;
     private bool _notificationsEnabled;
+    private bool _disposed;
 
     public DaemonState(ISystemMetrics? systemMetrics = null)
+        : this(systemMetrics, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite"))
+    {
+    }
+
+    internal DaemonState(ISystemMetrics? systemMetrics, string runtimeDirectory)
     {
         _systemMetrics = systemMetrics ?? new WindowsSystemMetrics();
-        _runtimeDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite");
+        _runtimeDirectory = string.IsNullOrWhiteSpace(runtimeDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite")
+            : runtimeDirectory;
         _configPath = Path.Combine(_runtimeDirectory, "leasegatelite.config.json");
         _diagnosticsDirectory = Path.Combine(_runtimeDirectory, "diagnostics");
         _eventLogPath = Path.Combine(_runtimeDirectory, "leasegatelite-events.jsonl");
@@ -84,6 +92,21 @@ public sealed partial class DaemonState
         RecordThrottleReason(ThrottleReason.None, "startup");
 
         AddEvent(EventCategory.Service, "info", "daemon started", "startup");
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _eventFlushTimer.Dispose();
+            FlushEventBufferCore();
+        }
     }
 
     public StatusSnapshot GetStatus()
@@ -211,10 +234,12 @@ public sealed partial class DaemonState
     {
         lock (_lock)
         {
-            var preset = GetPresets().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            var preset = string.IsNullOrWhiteSpace(name)
+                ? null
+                : GetPresets().FirstOrDefault(p => string.Equals(p.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
             if (preset is null)
             {
-                return new PresetPreviewResponse { Name = name };
+                return new PresetPreviewResponse { Name = name ?? string.Empty };
             }
 
             return new PresetPreviewResponse
@@ -229,7 +254,9 @@ public sealed partial class DaemonState
     {
         lock (_lock)
         {
-            var preset = GetPresets().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            var preset = string.IsNullOrWhiteSpace(name)
+                ? null
+                : GetPresets().FirstOrDefault(p => string.Equals(p.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
             if (preset is null)
             {
                 return new ConfigApplyResponse
@@ -256,6 +283,20 @@ public sealed partial class DaemonState
 
     private ConfigApplyResponse ApplyConfigCore(LiteConfig incoming)
     {
+        if (incoming is null)
+        {
+            return new ConfigApplyResponse
+            {
+                Success = false,
+                Message = "config payload is required",
+                AppliedConfig = Clone(_config),
+                Errors = new List<ValidationError>
+                {
+                    new() { Field = "config", Message = "config payload is required" }
+                }
+            };
+        }
+
         var errors = ValidateConfig(incoming);
         if (errors.Count > 0)
         {
@@ -456,15 +497,24 @@ public sealed partial class DaemonState
             };
 
             var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(Path.Combine(bundleDirectory, "bundle.json"), json);
-
-            if (File.Exists(outputPath))
+            try
             {
-                File.Delete(outputPath);
-            }
+                File.WriteAllText(Path.Combine(bundleDirectory, "bundle.json"), json);
 
-            ZipFile.CreateFromDirectory(bundleDirectory, outputPath);
-            Directory.Delete(bundleDirectory, true);
+                if (File.Exists(outputPath))
+                {
+                    File.Delete(outputPath);
+                }
+
+                ZipFile.CreateFromDirectory(bundleDirectory, outputPath);
+            }
+            finally
+            {
+                if (Directory.Exists(bundleDirectory))
+                {
+                    Directory.Delete(bundleDirectory, true);
+                }
+            }
 
             var bytes = new FileInfo(outputPath).Length;
             AddEvent(EventCategory.Diagnostics, "info", "support bundle exported", outputPath);
@@ -538,17 +588,33 @@ public sealed partial class DaemonState
     {
         lock (_lock)
         {
+            if (request is null)
+            {
+                return new ServiceCommandResponse { Success = false, Message = "request is required" };
+            }
+
             if (string.IsNullOrWhiteSpace(request.ClientAppId))
             {
                 return new ServiceCommandResponse { Success = false, Message = "clientAppId is required" };
             }
 
-            RegisterClient(request.ClientAppId, request.ProcessName, request.Signature);
-
-            _profileOverrides[request.ClientAppId] = new AppProfileOverride
+            if (request.MaxConcurrency is < 1 or > 32
+                || request.BackgroundCap is < 0 or > 32
+                || request.MaxOutputTokensClamp is < 64 or > 4096
+                || request.MaxPromptTokensClamp is < 256 or > 32000
+                || request.RequestsPerMinute is < 10 or > 1000
+                || request.TokensPerMinute is < 1000 or > 500000)
             {
-                ClientAppId = request.ClientAppId,
-                PresetName = request.PresetName,
+                return new ServiceCommandResponse { Success = false, Message = "app profile overrides must be within valid config bounds" };
+            }
+
+            var appId = request.ClientAppId.Trim();
+            RegisterClient(appId, request.ProcessName, request.Signature);
+
+            _profileOverrides[appId] = new AppProfileOverride
+            {
+                ClientAppId = appId,
+                PresetName = request.PresetName?.Trim() ?? string.Empty,
                 MaxConcurrency = request.MaxConcurrency,
                 BackgroundCap = request.BackgroundCap,
                 MaxOutputTokensClamp = request.MaxOutputTokensClamp,
@@ -557,7 +623,7 @@ public sealed partial class DaemonState
                 TokensPerMinute = request.TokensPerMinute
             };
 
-            AddEvent(EventCategory.Config, "info", "app profile updated", request.ClientAppId);
+            AddEvent(EventCategory.Config, "info", "app profile updated", appId);
             return new ServiceCommandResponse { Success = true, Message = "app profile updated" };
         }
     }
@@ -566,6 +632,11 @@ public sealed partial class DaemonState
     {
         lock (_lock)
         {
+            if (!Enum.IsDefined(mode))
+            {
+                return new ServiceCommandResponse { Success = false, Message = "invalid pressure mode" };
+            }
+
             _pressureMode = mode;
             AddEvent(EventCategory.Pressure, "info", "pressure mode updated", mode.ToString());
             return new ServiceCommandResponse
@@ -580,6 +651,11 @@ public sealed partial class DaemonState
     {
         lock (_lock)
         {
+            if (request is null)
+            {
+                return new ServiceCommandResponse { Success = false, Message = "request is required" };
+            }
+
             var appId = string.IsNullOrWhiteSpace(request.ClientAppId) ? "unknown-client" : request.ClientAppId.Trim();
             RegisterClient(appId, request.ProcessName, request.Signature);
 
@@ -633,9 +709,9 @@ public sealed partial class DaemonState
 
         try
         {
-            // Read REAL system metrics from Windows
-            _cpuPercent = _systemMetrics.GetCpuPercent();
-            _availableRamPercent = _systemMetrics.GetAvailableRamPercent();
+            // Read REAL system metrics from Windows and clamp to valid percentage bounds
+            _cpuPercent = Math.Clamp(_systemMetrics.GetCpuPercent(), 0, 100);
+            _availableRamPercent = Math.Clamp(_systemMetrics.GetAvailableRamPercent(), 0, 100);
 
             _degradedMode = false;
             _degradedReason = string.Empty;
@@ -721,7 +797,7 @@ public sealed partial class DaemonState
         var interactiveQueued = 0;
         var backgroundQueued = 0;
 
-        foreach (var (appId, demand) in _appDemands.Take(20))
+        foreach (var (appId, demand) in _appDemands)
         {
             var appConfig = ResolveConfigForApp(appId);
             var appCap = Math.Max(1, Math.Min(_effectiveConcurrency, appConfig.MaxConcurrency));
@@ -913,6 +989,24 @@ public sealed partial class DaemonState
         ValidateRange(errors, nameof(LiteConfig.TokensPerMinute), incoming.TokensPerMinute, 1000, 500000);
         ValidateRange(errors, nameof(LiteConfig.BurstAllowance), incoming.BurstAllowance, 1, 100);
 
+        if (!Enum.IsDefined(incoming.CooldownBehavior))
+        {
+            errors.Add(new ValidationError
+            {
+                Field = nameof(LiteConfig.CooldownBehavior),
+                Message = "unsupported cooldown behavior"
+            });
+        }
+
+        if (!Enum.IsDefined(incoming.OverflowBehavior))
+        {
+            errors.Add(new ValidationError
+            {
+                Field = nameof(LiteConfig.OverflowBehavior),
+                Message = "unsupported overflow behavior"
+            });
+        }
+
         if (incoming.HardThresholdPercent <= incoming.SoftThresholdPercent)
         {
             errors.Add(new ValidationError
@@ -1074,6 +1168,8 @@ public sealed partial class DaemonState
 
         resolved.MaxConcurrency = appProfile.MaxConcurrency ?? resolved.MaxConcurrency;
         resolved.BackgroundCap = appProfile.BackgroundCap ?? resolved.BackgroundCap;
+        resolved.InteractiveReserve = Math.Min(resolved.InteractiveReserve, resolved.MaxConcurrency);
+        resolved.BackgroundCap = Math.Min(resolved.BackgroundCap, resolved.MaxConcurrency);
         resolved.MaxOutputTokensClamp = appProfile.MaxOutputTokensClamp ?? resolved.MaxOutputTokensClamp;
         resolved.MaxPromptTokensClamp = appProfile.MaxPromptTokensClamp ?? resolved.MaxPromptTokensClamp;
         resolved.RequestsPerMinute = appProfile.RequestsPerMinute ?? resolved.RequestsPerMinute;

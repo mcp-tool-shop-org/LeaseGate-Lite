@@ -24,7 +24,7 @@ Include:
 |--------|--------|
 | Acknowledge report | 48 hours |
 | Assess severity | 7 days |
-| Release fix | 30 days |
+| Release fix | 90 days |
 
 ## Scope
 
