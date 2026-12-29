@@ -27,6 +27,32 @@
     <Color x:Key="Gray900">#212121</Color>
     <Color x:Key="Gray950">#141414</Color>
 
+    <!-- Contrast-verified semantic tokens (Light & Dark) -->
+    <Color x:Key="StatusCalmLight">#1E7E4A</Color>
+    <Color x:Key="StatusWarmLight">#9A6700</Color>
+    <Color x:Key="StatusHotLight">#C9302C</Color>
+    <Color x:Key="StatusDisconnectedLight">#6E6E6E</Color>
+    <Color x:Key="StatusCalmDark">#3CB371</Color>
+    <Color x:Key="StatusWarmDark">#E8B100</Color>
+    <Color x:Key="StatusHotDark">#F07167</Color>
+    <Color x:Key="StatusDisconnectedDark">#B0B0B0</Color>
+
+    <Color x:Key="RangeBarLight">#6B7785</Color>
+    <Color x:Key="RangeBarDark">#8B98A8</Color>
+    <Color x:Key="SliderMaxTrackLight">#767676</Color>
+    <Color x:Key="SliderMaxTrackDark">#8A8A8A</Color>
+    <Color x:Key="SwitchOnTrackLight">#512BD4</Color>
+    <Color x:Key="SwitchOnThumbLight">#FFFFFF</Color>
+    <Color x:Key="SwitchOnTrackDark">#AC99EA</Color>
+    <Color x:Key="SwitchOnThumbDark">#1F1F1F</Color>
+    <Color x:Key="PlaceholderLight">#6E6E6E</Color>
+    <Color x:Key="PlaceholderDark">#A3A3A3</Color>
+
+    <Color x:Key="FocusRingLight">#1A56DB</Color>
+    <Color x:Key="FocusRingDark">#93C5FD</Color>
+    <Color x:Key="CardHighlightLight">#E8F0FE</Color>
+    <Color x:Key="CardHighlightDark">#1E3A5F</Color>
+
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
