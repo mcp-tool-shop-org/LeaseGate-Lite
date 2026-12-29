@@ -89,7 +89,7 @@ Post-install behavior:
 | `POST` | `/diagnostics/export` | Export JSON diagnostic bundle |
 | `GET` | `/diagnostics/preview` | Preview diagnostic export contents |
 | `GET` | `/events/tail?n=200` | Event tail |
-| `GET` | `/events/stream` | Poll for new events since a given ID |
+| `GET` | `/events/stream` | Async long-poll for new events since a given ID (`timeoutMs` clamped to 3500 ms) |
 | `POST` | `/simulate/pressure` | Set pressure mode (requires `--enable-simulation`) |
 | `POST` | `/simulate/flood` | Flood simulation (requires `--enable-simulation`) |
 
@@ -130,8 +130,8 @@ LeaseGate Lite is a **local-first** MAUI desktop app and daemon for throttling A
 
 - **Data accessed:** Local daemon config, system metrics (CPU%, RAM%), throttling state, event logs
 - **Data NOT accessed:** No cloud sync. No telemetry. No analytics. No user data collection
-- **Network:** Daemon listens on `localhost:5177` only — no external network access
-- **Auth:** Optional `--require-auth` flag generates a token file and validates `X-Auth-Token` on all requests
+- **Network:** Daemon listens on `localhost:5177` only, enforces loopback `Host` headers (`localhost`, `127.0.0.1`, `[::1]`), and rejects browser cross-origin headers (`Origin`, `Referer`, `Sec-Fetch-Site`)
+- **Auth:** Token authentication is enabled by default — a random token is stored in `%LOCALAPPDATA%\LeaseGateLite\daemon.token` (owner-only Windows ACLs) and validated via `X-Auth-Token` in constant time (`--require-auth` is kept as a backwards-compatible no-op)
 - **Simulation:** `/simulate/*` endpoints disabled by default; enable with `--enable-simulation`
 - **No telemetry** is collected or sent
 

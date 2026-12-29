@@ -79,9 +79,9 @@ public static class AutostartManager
 
         if (processPath.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase))
         {
-            return $"\"{processPath}\" \"{assemblyPath}\" --run";
+            return $"\"{processPath}\" \"{assemblyPath}\" --run --require-auth";
         }
 
-        return $"\"{processPath}\" --run";
+        return $"\"{processPath}\" --run --require-auth";
     }
 }

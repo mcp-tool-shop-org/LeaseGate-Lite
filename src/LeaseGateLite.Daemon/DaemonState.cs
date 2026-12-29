@@ -1,6 +1,7 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
-using System.Text.RegularExpressions;
 using System.Text.Json;
+using System.Threading.Channels;
 using LeaseGateLite.Contracts;
 
 namespace LeaseGateLite.Daemon;
@@ -8,21 +9,20 @@ namespace LeaseGateLite.Daemon;
 public sealed partial class DaemonState : IDisposable
 {
     private const int MaxQueuedItems = 500;
-
-    [GeneratedRegex(@"prompt\s*[:=].*", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 250)]
-    private static partial Regex PromptRedactionRegex();
-
-    [GeneratedRegex(@"[A-Za-z]:\\[^""\r\n]*", RegexOptions.None, matchTimeoutMilliseconds: 250)]
-    private static partial Regex WindowsPathRegex();
-
-    [GeneratedRegex(@"/[^\s]+", RegexOptions.None, matchTimeoutMilliseconds: 250)]
-    private static partial Regex UnixPathRegex();
     private const long MaxEventLogBytes = 5 * 1024 * 1024; // 5 MB
-    private const int EventWriteBufferLimit = 50;
+    private const int EventLogChannelCapacity = 4096;
+    private const int EventWriterBatchSize = 64;
+    internal const int MaxEventStreamTimeoutMs = 3500;
+    internal const int DefaultEventStreamTimeoutMs = 3000;
+
+    private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
+
+    private sealed record MetricSample(int CpuPercent, int AvailableRamPercent, bool Degraded, string DegradedReason);
 
     private readonly object _lock = new();
     private readonly Random _random = new();
     private readonly ISystemMetrics _systemMetrics;
+    private readonly bool _ownsSystemMetrics;
     private readonly List<EventEntry> _events = new();
     private readonly string _runtimeDirectory;
     private readonly string _configPath;
@@ -30,13 +30,21 @@ public sealed partial class DaemonState : IDisposable
     private readonly string _eventLogPath;
     private readonly string _eventLogRotatedPath;
     private readonly string _notificationsPath;
-    private readonly List<string> _eventWriteBuffer = new();
-    private readonly Timer _eventFlushTimer;
-    private readonly Dictionary<string, SeenClient> _recentClients = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim _configWriteLock = new(1, 1);
+    private readonly SemaphoreSlim _notificationsWriteLock = new(1, 1);
+    private readonly Channel<string> _eventLogChannel;
+    private readonly Task _eventWriterTask;
+    private readonly CancellationTokenSource _samplerCts = new();
+    private readonly Task _metricSamplerTask;
+    private readonly object _sampleGate = new();
+    private Task _activeSampleTask = Task.CompletedTask;
+    private readonly ConcurrentDictionary<string, SeenClient> _recentClients = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AppProfileOverride> _profileOverrides = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (int Interactive, int Background)> _appDemands = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<StatusSampleEntry> _statusSamples = new();
     private readonly List<ThrottleReasonEntry> _throttleReasonHistory = new();
+    private TaskCompletionSource<bool> _eventSignal = CreateEventSignal();
+    private volatile MetricSample? _latestMetricSample;
     private LiteConfig _config;
     private bool _running;
     private DateTimeOffset _startedAtUtc;
@@ -61,6 +69,7 @@ public sealed partial class DaemonState : IDisposable
     private string _degradedReason = string.Empty;
     private bool _backgroundPaused;
     private bool _notificationsEnabled;
+    private bool _hostStopping;
     private bool _disposed;
 
     public DaemonState(ISystemMetrics? systemMetrics = null)
@@ -70,6 +79,7 @@ public sealed partial class DaemonState : IDisposable
 
     internal DaemonState(ISystemMetrics? systemMetrics, string runtimeDirectory)
     {
+        _ownsSystemMetrics = systemMetrics is null;
         _systemMetrics = systemMetrics ?? new WindowsSystemMetrics();
         _runtimeDirectory = string.IsNullOrWhiteSpace(runtimeDirectory)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite")
@@ -79,9 +89,17 @@ public sealed partial class DaemonState : IDisposable
         _eventLogPath = Path.Combine(_runtimeDirectory, "leasegatelite-events.jsonl");
         _eventLogRotatedPath = Path.Combine(_runtimeDirectory, "leasegatelite-events.1.jsonl");
         _notificationsPath = Path.Combine(_runtimeDirectory, "leasegatelite.notifications.json");
-        _eventFlushTimer = new Timer(_ => FlushEventBuffer(), null, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
+
         Directory.CreateDirectory(_runtimeDirectory);
         Directory.CreateDirectory(_diagnosticsDirectory);
+
+        _eventLogChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(EventLogChannelCapacity)
+        {
+            SingleReader = true,
+            SingleWriter = false,
+            FullMode = BoundedChannelFullMode.DropOldest
+        });
+        _eventWriterTask = Task.Run(RunEventLogWriterAsync);
 
         _config = LoadConfig() ?? DefaultConfig();
         _notificationsEnabled = LoadNotificationsEnabled();
@@ -92,10 +110,13 @@ public sealed partial class DaemonState : IDisposable
         RecordThrottleReason(ThrottleReason.None, "startup");
 
         AddEvent(EventCategory.Service, "info", "daemon started", "startup");
+
+        _metricSamplerTask = Task.Run(() => RunMetricSamplerLoopAsync(_samplerCts.Token));
     }
 
     public void Dispose()
     {
+        TaskCompletionSource<bool> signalToRelease;
         lock (_lock)
         {
             if (_disposed)
@@ -104,13 +125,45 @@ public sealed partial class DaemonState : IDisposable
             }
 
             _disposed = true;
-            _eventFlushTimer.Dispose();
-            FlushEventBufferCore();
+            _hostStopping = true;
+            signalToRelease = _eventSignal;
+            _eventSignal = CreateEventSignal();
+        }
+
+        signalToRelease.TrySetResult(true);
+
+        try
+        {
+            _samplerCts.Cancel();
+            _metricSamplerTask.Wait(TimeSpan.FromMilliseconds(500));
+        }
+        catch
+        {
+            // Best-effort metric sampler stop; never deadlock on custom blocking providers.
+        }
+
+        _eventLogChannel.Writer.TryComplete();
+        try
+        {
+            _eventWriterTask.Wait(TimeSpan.FromSeconds(5));
+        }
+        catch
+        {
+            // Best-effort event drain
+        }
+
+        _samplerCts.Dispose();
+
+        if (_ownsSystemMetrics && _systemMetrics is IDisposable disposableMetrics)
+        {
+            disposableMetrics.Dispose();
         }
     }
 
     public StatusSnapshot GetStatus()
     {
+        RefreshMetricsOutsideLock();
+
         lock (_lock)
         {
             SimulateTick();
@@ -133,38 +186,53 @@ public sealed partial class DaemonState : IDisposable
 
     public ConfigApplyResponse ApplyConfig(LiteConfig incoming)
     {
+        ConfigApplyResponse response;
+        bool shouldPersist;
+
         lock (_lock)
         {
-            return ApplyConfigCore(incoming);
+            (response, shouldPersist) = ApplyConfigCoreLocked(incoming);
         }
+
+        if (shouldPersist)
+        {
+            PersistConfigOutsideLock();
+        }
+
+        return response;
     }
 
     public ConfigApplyResponse ResetConfig(bool apply)
     {
+        ConfigApplyResponse response;
         lock (_lock)
         {
             var defaults = DefaultConfig();
             if (apply)
             {
                 _config = defaults;
-                PersistConfig();
                 AddEvent(EventCategory.Config, "info", "configuration reset to defaults", "local user");
-                return new ConfigApplyResponse
+                response = new ConfigApplyResponse
                 {
                     Success = true,
                     Message = "defaults applied",
                     AppliedConfig = Clone(_config)
                 };
             }
-
-            AddEvent(EventCategory.Config, "info", "defaults requested", "local user");
-            return new ConfigApplyResponse
+            else
             {
-                Success = true,
-                Message = "defaults returned",
-                AppliedConfig = defaults
-            };
+                AddEvent(EventCategory.Config, "info", "defaults requested", "local user");
+                return new ConfigApplyResponse
+                {
+                    Success = true,
+                    Message = "defaults returned",
+                    AppliedConfig = defaults
+                };
+            }
         }
+
+        PersistConfigOutsideLock();
+        return response;
     }
 
     public List<PresetDefinition> GetPresets()
@@ -252,6 +320,9 @@ public sealed partial class DaemonState : IDisposable
 
     public ConfigApplyResponse ApplyPreset(string name)
     {
+        ConfigApplyResponse applied;
+        bool shouldPersist;
+
         lock (_lock)
         {
             var preset = string.IsNullOrWhiteSpace(name)
@@ -271,21 +342,26 @@ public sealed partial class DaemonState : IDisposable
                 };
             }
 
-            var applied = ApplyConfigCore(preset.Config);
+            (applied, shouldPersist) = ApplyConfigCoreLocked(preset.Config);
             if (applied.Success)
             {
                 AddEvent(EventCategory.Preset, "info", "preset applied", preset.Name);
             }
-
-            return applied;
         }
+
+        if (shouldPersist)
+        {
+            PersistConfigOutsideLock();
+        }
+
+        return applied;
     }
 
-    private ConfigApplyResponse ApplyConfigCore(LiteConfig incoming)
+    private (ConfigApplyResponse Response, bool ShouldPersist) ApplyConfigCoreLocked(LiteConfig incoming)
     {
         if (incoming is null)
         {
-            return new ConfigApplyResponse
+            return (new ConfigApplyResponse
             {
                 Success = false,
                 Message = "config payload is required",
@@ -294,33 +370,32 @@ public sealed partial class DaemonState : IDisposable
                 {
                     new() { Field = "config", Message = "config payload is required" }
                 }
-            };
+            }, false);
         }
 
         var errors = ValidateConfig(incoming);
         if (errors.Count > 0)
         {
-            return new ConfigApplyResponse
+            return (new ConfigApplyResponse
             {
                 Success = false,
                 Message = "config validation failed",
                 AppliedConfig = Clone(_config),
                 Errors = errors
-            };
+            }, false);
         }
 
         _config = Clone(incoming);
-        PersistConfig();
         _effectiveConcurrency = Math.Clamp(_effectiveConcurrency, 1, Math.Max(1, _config.MaxConcurrency));
         AddEvent(EventCategory.Config, "info", "configuration applied", "local user");
         AddEvent(EventCategory.Service, "info", "policy reloaded in-place", "no lease reset");
 
-        return new ConfigApplyResponse
+        return (new ConfigApplyResponse
         {
             Success = true,
             Message = "configuration applied",
             AppliedConfig = Clone(_config)
-        };
+        }, true);
     }
 
     public ServiceCommandResponse Start()
@@ -401,25 +476,34 @@ public sealed partial class DaemonState : IDisposable
 
     public ServiceCommandResponse SetNotificationsEnabled(bool enabled)
     {
+        ServiceCommandResponse response;
         lock (_lock)
         {
             _notificationsEnabled = enabled;
-            PersistNotificationsEnabled();
             AddEvent(EventCategory.Diagnostics, "info", enabled ? "notifications enabled" : "notifications disabled", "tray opt-in");
-            return new ServiceCommandResponse
+            response = new ServiceCommandResponse
             {
                 Success = true,
                 Message = enabled ? "notifications enabled" : "notifications disabled"
             };
         }
+
+        PersistNotificationsEnabledOutsideLock();
+        return response;
     }
 
     public void NotifyHostStopping()
     {
+        TaskCompletionSource<bool> signalToRelease;
         lock (_lock)
         {
+            _hostStopping = true;
             AddEvent(EventCategory.Service, "warn", "daemon host stopping", "graceful shutdown");
+            signalToRelease = _eventSignal;
+            _eventSignal = CreateEventSignal();
         }
+
+        signalToRelease.TrySetResult(true);
     }
 
     public EventTailResponse GetEvents(int n)
@@ -436,97 +520,221 @@ public sealed partial class DaemonState : IDisposable
     {
         lock (_lock)
         {
-            var events = _events.Where(e => e.Id > sinceId).Take(300).ToList();
-            if (events.Count > 0)
+            return BuildEventStreamResponse(sinceId, ReadEventsSinceLocked(sinceId));
+        }
+    }
+
+    public async Task<EventStreamResponse> WaitForEventsAsync(
+        long sinceId,
+        int timeoutMs,
+        CancellationToken cancellationToken = default)
+    {
+        var clampedTimeoutMs = ClampEventStreamTimeoutMs(timeoutMs);
+        var deadlineMs = Environment.TickCount64 + clampedTimeoutMs;
+
+        while (true)
+        {
+            Task signalTask;
+            lock (_lock)
+            {
+                var events = ReadEventsSinceLocked(sinceId);
+                if (events.Count > 0 || clampedTimeoutMs == 0 || _disposed || _hostStopping)
+                {
+                    return BuildEventStreamResponse(sinceId, events);
+                }
+
+                signalTask = _eventSignal.Task;
+            }
+
+            if (cancellationToken.IsCancellationRequested)
             {
                 return new EventStreamResponse
                 {
-                    LastEventId = events[^1].Id,
-                    Events = events
+                    LastEventId = sinceId,
+                    Events = new List<EventEntry>()
                 };
             }
 
-            return new EventStreamResponse
+            var remainingMs = (int)(deadlineMs - Environment.TickCount64);
+            if (remainingMs <= 0)
             {
-                LastEventId = sinceId,
-                Events = new List<EventEntry>()
-            };
+                lock (_lock)
+                {
+                    return BuildEventStreamResponse(sinceId, ReadEventsSinceLocked(sinceId));
+                }
+            }
+
+            try
+            {
+                await signalTask.WaitAsync(TimeSpan.FromMilliseconds(remainingMs), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                lock (_lock)
+                {
+                    return BuildEventStreamResponse(sinceId, ReadEventsSinceLocked(sinceId));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return new EventStreamResponse
+                {
+                    LastEventId = sinceId,
+                    Events = new List<EventEntry>()
+                };
+            }
         }
+    }
+
+    internal static int ClampEventStreamTimeoutMs(int timeoutMs)
+    {
+        if (timeoutMs == 0)
+        {
+            return 0;
+        }
+
+        if (timeoutMs < 0)
+        {
+            return DefaultEventStreamTimeoutMs;
+        }
+
+        return Math.Min(timeoutMs, MaxEventStreamTimeoutMs);
     }
 
     public DiagnosticsExportResponse ExportDiagnostics(bool includePaths, bool includeVerbose)
     {
+        StatusSnapshot statusSnapshot;
+        LiteConfig configSnapshot;
+        List<AppProfileOverride> profileSnapshot;
+        List<EventEntry> eventSnapshot;
+        List<StatusSampleEntry> sampleSnapshot;
+
         lock (_lock)
         {
-            var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss");
-            var bundleDirectory = Path.Combine(_diagnosticsDirectory, $"leasegatelite-support-{timestamp}");
-            Directory.CreateDirectory(bundleDirectory);
-
-            var outputPath = Path.Combine(_diagnosticsDirectory, $"leasegatelite-support-{timestamp}.zip");
-            var redactedConfigPath = includePaths ? _configPath : Path.GetFileName(_configPath);
-
-            var payload = new
-            {
-                generatedAtUtc = DateTimeOffset.UtcNow,
-                status = BuildStatusSnapshot(),
-                config = _config,
-                profiles = _profileOverrides.Values.OrderBy(v => v.ClientAppId).ToList(),
-                events = _events.TakeLast(includeVerbose ? 1000 : 250).Select(e => new EventEntry
+            statusSnapshot = BuildStatusSnapshot();
+            configSnapshot = Clone(_config);
+            profileSnapshot = _profileOverrides.Values
+                .OrderBy(v => v.ClientAppId)
+                .Select(CloneOverride)
+                .ToList();
+            eventSnapshot = _events
+                .TakeLast(includeVerbose ? 1000 : 250)
+                .Select(e => new EventEntry
                 {
                     Id = e.Id,
                     TimestampUtc = e.TimestampUtc,
                     Category = e.Category,
                     Level = e.Level,
-                    Message = RedactSensitiveText(e.Message),
-                    Detail = RedactSensitiveText(e.Detail, includePaths)
-                }).ToList(),
-                statusSamples = _statusSamples.TakeLast(includeVerbose ? 1000 : 120).ToList(),
-                environment = new
-                {
-                    osVersion = Environment.OSVersion.ToString(),
-                    cpuCount = Environment.ProcessorCount,
-                    totalMemoryBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
-                    configPath = redactedConfigPath
-                },
-                redaction = new
-                {
-                    includePaths,
-                    includeVerbose,
-                    promptTextIncluded = false
-                }
-            };
+                    Message = e.Message,
+                    Detail = e.Detail
+                })
+                .ToList();
+            sampleSnapshot = _statusSamples
+                .TakeLast(includeVerbose ? 1000 : 120)
+                .ToList();
+        }
 
-            var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
-            try
+        if (!includePaths)
+        {
+            statusSnapshot.ConfigFilePath = Path.GetFileName(_configPath);
+        }
+
+        statusSnapshot.DegradedReason = RedactSensitiveText(statusSnapshot.DegradedReason, includePaths);
+
+        var redactedEvents = eventSnapshot.Select(e => new EventEntry
+        {
+            Id = e.Id,
+            TimestampUtc = e.TimestampUtc,
+            Category = e.Category,
+            Level = e.Level,
+            Message = RedactSensitiveText(e.Message, includePaths),
+            Detail = RedactSensitiveText(e.Detail, includePaths)
+        }).ToList();
+
+        var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss");
+        var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
+        var bundleDirectory = Path.Combine(_diagnosticsDirectory, $"leasegatelite-support-{timestamp}-{uniqueSuffix}");
+        var outputPath = Path.Combine(_diagnosticsDirectory, $"leasegatelite-support-{timestamp}.zip");
+        var tempZipPath = Path.Combine(_diagnosticsDirectory, $".leasegatelite-support-{timestamp}-{uniqueSuffix}.zip.tmp");
+        var redactedConfigPath = includePaths ? _configPath : Path.GetFileName(_configPath);
+
+        var payload = new
+        {
+            generatedAtUtc = DateTimeOffset.UtcNow,
+            status = statusSnapshot,
+            config = configSnapshot,
+            profiles = profileSnapshot,
+            events = redactedEvents,
+            statusSamples = sampleSnapshot,
+            environment = new
             {
-                File.WriteAllText(Path.Combine(bundleDirectory, "bundle.json"), json);
-
-                if (File.Exists(outputPath))
-                {
-                    File.Delete(outputPath);
-                }
-
-                ZipFile.CreateFromDirectory(bundleDirectory, outputPath);
+                osVersion = Environment.OSVersion.ToString(),
+                cpuCount = Environment.ProcessorCount,
+                totalMemoryBytes = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes,
+                configPath = redactedConfigPath
+            },
+            redaction = new
+            {
+                includePaths,
+                includeVerbose,
+                promptTextIncluded = false
             }
-            finally
+        };
+
+        var json = JsonSerializer.Serialize(payload, IndentedJsonOptions);
+
+        Directory.CreateDirectory(_diagnosticsDirectory);
+        Directory.CreateDirectory(bundleDirectory);
+
+        try
+        {
+            File.WriteAllText(Path.Combine(bundleDirectory, "bundle.json"), json);
+
+            ZipFile.CreateFromDirectory(bundleDirectory, tempZipPath);
+            File.Move(tempZipPath, outputPath, overwrite: true);
+        }
+        finally
+        {
+            try
             {
                 if (Directory.Exists(bundleDirectory))
                 {
                     Directory.Delete(bundleDirectory, true);
                 }
             }
-
-            var bytes = new FileInfo(outputPath).Length;
-            AddEvent(EventCategory.Diagnostics, "info", "support bundle exported", outputPath);
-
-            return new DiagnosticsExportResponse
+            catch
             {
-                Exported = true,
-                OutputPath = outputPath,
-                BytesWritten = bytes,
-                Message = "support bundle exported"
-            };
+                // Best-effort cleanup
+            }
+
+            try
+            {
+                if (File.Exists(tempZipPath))
+                {
+                    File.Delete(tempZipPath);
+                }
+            }
+            catch
+            {
+                // Best-effort cleanup
+            }
         }
+
+        var bytes = new FileInfo(outputPath).Length;
+
+        lock (_lock)
+        {
+            AddEvent(EventCategory.Diagnostics, "info", "support bundle exported", outputPath);
+        }
+
+        return new DiagnosticsExportResponse
+        {
+            Exported = true,
+            OutputPath = outputPath,
+            BytesWritten = bytes,
+            Message = "support bundle exported"
+        };
     }
 
     public DiagnosticsPreviewResponse GetDiagnosticsPreview(bool includePaths, bool includeVerbose)
@@ -558,59 +766,67 @@ public sealed partial class DaemonState : IDisposable
 
     public void RegisterClient(string clientAppId, string processName, string signature)
     {
-        lock (_lock)
+        var key = string.IsNullOrWhiteSpace(clientAppId) ? "unknown-client" : clientAppId.Trim();
+        _recentClients[key] = new SeenClient
         {
-            var key = string.IsNullOrWhiteSpace(clientAppId) ? "unknown-client" : clientAppId.Trim();
-            _recentClients[key] = new SeenClient
-            {
-                ClientAppId = key,
-                ProcessName = string.IsNullOrWhiteSpace(processName) ? key : processName.Trim(),
-                Signature = signature?.Trim() ?? string.Empty,
-                LastSeenUtc = DateTimeOffset.UtcNow
-            };
-        }
+            ClientAppId = key,
+            ProcessName = string.IsNullOrWhiteSpace(processName) ? key : processName.Trim(),
+            Signature = signature?.Trim() ?? string.Empty,
+            LastSeenUtc = DateTimeOffset.UtcNow
+        };
     }
 
     public ProfilesSnapshotResponse GetProfiles()
     {
+        LiteConfig defaultProfile;
+        List<AppProfileOverride> overrides;
+
         lock (_lock)
         {
-            return new ProfilesSnapshotResponse
-            {
-                DefaultProfile = Clone(_config),
-                RecentlySeenApps = _recentClients.Values.OrderByDescending(v => v.LastSeenUtc).Take(50).ToList(),
-                Overrides = _profileOverrides.Values.OrderBy(v => v.ClientAppId).ToList()
-            };
+            defaultProfile = Clone(_config);
+            overrides = _profileOverrides.Values.OrderBy(v => v.ClientAppId).Select(CloneOverride).ToList();
         }
+
+        var recentApps = _recentClients.Values
+            .OrderByDescending(v => v.LastSeenUtc)
+            .Take(50)
+            .ToList();
+
+        return new ProfilesSnapshotResponse
+        {
+            DefaultProfile = defaultProfile,
+            RecentlySeenApps = recentApps,
+            Overrides = overrides
+        };
     }
 
     public ServiceCommandResponse SetAppProfile(SetAppProfileRequest request)
     {
+        if (request is null)
+        {
+            return new ServiceCommandResponse { Success = false, Message = "request is required" };
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ClientAppId))
+        {
+            return new ServiceCommandResponse { Success = false, Message = "clientAppId is required" };
+        }
+
+        if (request.MaxConcurrency is < 1 or > 32
+            || request.BackgroundCap is < 0 or > 32
+            || request.MaxOutputTokensClamp is < 64 or > 4096
+            || request.MaxPromptTokensClamp is < 256 or > 32000
+            || request.RequestsPerMinute is < 10 or > 1000
+            || request.TokensPerMinute is < 1000 or > 500000)
+        {
+            return new ServiceCommandResponse { Success = false, Message = "app profile overrides must be within valid config bounds" };
+        }
+
+        var appId = request.ClientAppId.Trim();
+        RegisterClient(appId, request.ProcessName, request.Signature);
+
         lock (_lock)
         {
-            if (request is null)
-            {
-                return new ServiceCommandResponse { Success = false, Message = "request is required" };
-            }
-
-            if (string.IsNullOrWhiteSpace(request.ClientAppId))
-            {
-                return new ServiceCommandResponse { Success = false, Message = "clientAppId is required" };
-            }
-
-            if (request.MaxConcurrency is < 1 or > 32
-                || request.BackgroundCap is < 0 or > 32
-                || request.MaxOutputTokensClamp is < 64 or > 4096
-                || request.MaxPromptTokensClamp is < 256 or > 32000
-                || request.RequestsPerMinute is < 10 or > 1000
-                || request.TokensPerMinute is < 1000 or > 500000)
-            {
-                return new ServiceCommandResponse { Success = false, Message = "app profile overrides must be within valid config bounds" };
-            }
-
-            var appId = request.ClientAppId.Trim();
-            RegisterClient(appId, request.ProcessName, request.Signature);
-
             _profileOverrides[appId] = new AppProfileOverride
             {
                 ClientAppId = appId,
@@ -649,16 +865,16 @@ public sealed partial class DaemonState : IDisposable
 
     public ServiceCommandResponse SimulateFlood(SimulateFloodRequest request)
     {
+        if (request is null)
+        {
+            return new ServiceCommandResponse { Success = false, Message = "request is required" };
+        }
+
+        var appId = string.IsNullOrWhiteSpace(request.ClientAppId) ? "unknown-client" : request.ClientAppId.Trim();
+        RegisterClient(appId, request.ProcessName, request.Signature);
+
         lock (_lock)
         {
-            if (request is null)
-            {
-                return new ServiceCommandResponse { Success = false, Message = "request is required" };
-            }
-
-            var appId = string.IsNullOrWhiteSpace(request.ClientAppId) ? "unknown-client" : request.ClientAppId.Trim();
-            RegisterClient(appId, request.ProcessName, request.Signature);
-
             var interactive = Math.Clamp(request.InteractiveRequests, 0, 200);
             var background = Math.Clamp(request.BackgroundRequests, 0, 200);
             _appDemands[appId] = (interactive, background);
@@ -700,6 +916,66 @@ public sealed partial class DaemonState : IDisposable
         }
     }
 
+    private async Task RunMetricSamplerLoopAsync(CancellationToken cancellationToken)
+    {
+        await StartOrJoinSampleTask().Task.ConfigureAwait(false);
+
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                await StartOrJoinSampleTask().Task.ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal shutdown
+        }
+    }
+
+    private (Task Task, bool StartedNew) StartOrJoinSampleTask()
+    {
+        lock (_sampleGate)
+        {
+            if (!_activeSampleTask.IsCompleted)
+            {
+                return (_activeSampleTask, false);
+            }
+
+            _activeSampleTask = Task.Run(SampleMetricsOnce);
+            return (_activeSampleTask, true);
+        }
+    }
+
+    private void SampleMetricsOnce()
+    {
+        try
+        {
+            var cpu = Math.Clamp(_systemMetrics.GetCpuPercent(), 0, 100);
+            var ram = Math.Clamp(_systemMetrics.GetAvailableRamPercent(), 0, 100);
+            _latestMetricSample = new MetricSample(cpu, ram, false, string.Empty);
+        }
+        catch (Exception ex)
+        {
+            _latestMetricSample = new MetricSample(65, 35, true, ex.Message);
+        }
+    }
+
+    private void RefreshMetricsOutsideLock()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var (sampleTask, startedNew) = StartOrJoinSampleTask();
+        if (startedNew || _latestMetricSample is null)
+        {
+            sampleTask.Wait(75);
+        }
+    }
+
     private void SimulateTick()
     {
         if (!_running)
@@ -707,21 +983,20 @@ public sealed partial class DaemonState : IDisposable
             return;
         }
 
-        try
+        var sample = _latestMetricSample;
+        if (sample is not null)
         {
-            // Read REAL system metrics from Windows and clamp to valid percentage bounds
-            _cpuPercent = Math.Clamp(_systemMetrics.GetCpuPercent(), 0, 100);
-            _availableRamPercent = Math.Clamp(_systemMetrics.GetAvailableRamPercent(), 0, 100);
-
+            _cpuPercent = sample.CpuPercent;
+            _availableRamPercent = sample.AvailableRamPercent;
+            _degradedMode = sample.Degraded;
+            _degradedReason = sample.DegradedReason;
+        }
+        else
+        {
+            _cpuPercent = 50;
+            _availableRamPercent = 50;
             _degradedMode = false;
             _degradedReason = string.Empty;
-        }
-        catch (Exception ex)
-        {
-            _degradedMode = true;
-            _degradedReason = ex.Message;
-            _cpuPercent = 65;
-            _availableRamPercent = 35;
         }
 
         if (_appDemands.Count == 0)
@@ -1045,10 +1320,25 @@ public sealed partial class DaemonState : IDisposable
         }
     }
 
-    private void PersistConfig()
+    private void PersistConfigOutsideLock()
     {
-        var json = JsonSerializer.Serialize(_config, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(_configPath, json);
+        _configWriteLock.Wait();
+        try
+        {
+            LiteConfig latest;
+            lock (_lock)
+            {
+                latest = Clone(_config);
+            }
+
+            Directory.CreateDirectory(_runtimeDirectory);
+            var json = JsonSerializer.Serialize(latest, IndentedJsonOptions);
+            WriteFileAtomically(_configPath, json);
+        }
+        finally
+        {
+            _configWriteLock.Release();
+        }
     }
 
     private LiteConfig? LoadConfig()
@@ -1088,14 +1378,59 @@ public sealed partial class DaemonState : IDisposable
         }
     }
 
-    private void PersistNotificationsEnabled()
+    private void PersistNotificationsEnabledOutsideLock()
     {
-        var json = JsonSerializer.Serialize(new NotificationsSettingsResponse
+        _notificationsWriteLock.Wait();
+        try
         {
-            Enabled = _notificationsEnabled,
-            Message = _notificationsEnabled ? "notifications enabled" : "notifications disabled"
-        }, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(_notificationsPath, json);
+            bool enabled;
+            lock (_lock)
+            {
+                enabled = _notificationsEnabled;
+            }
+
+            Directory.CreateDirectory(_runtimeDirectory);
+            var json = JsonSerializer.Serialize(new NotificationsSettingsResponse
+            {
+                Enabled = enabled,
+                Message = enabled ? "notifications enabled" : "notifications disabled"
+            }, IndentedJsonOptions);
+            WriteFileAtomically(_notificationsPath, json);
+        }
+        finally
+        {
+            _notificationsWriteLock.Release();
+        }
+    }
+
+    private static void WriteFileAtomically(string targetPath, string content)
+    {
+        var directory = Path.GetDirectoryName(targetPath);
+        var tempPath = Path.Combine(
+            string.IsNullOrWhiteSpace(directory) ? "." : directory,
+            $".{Path.GetFileName(targetPath)}.{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            File.WriteAllText(tempPath, content);
+            File.Move(tempPath, targetPath, overwrite: true);
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+            catch
+            {
+                // Best-effort temp cleanup
+            }
+
+            throw;
+        }
     }
 
     private static LiteConfig DefaultConfig()
@@ -1124,6 +1459,21 @@ public sealed partial class DaemonState : IDisposable
             RequestsPerMinute = config.RequestsPerMinute,
             TokensPerMinute = config.TokensPerMinute,
             BurstAllowance = config.BurstAllowance
+        };
+    }
+
+    private static AppProfileOverride CloneOverride(AppProfileOverride source)
+    {
+        return new AppProfileOverride
+        {
+            ClientAppId = source.ClientAppId,
+            PresetName = source.PresetName,
+            MaxConcurrency = source.MaxConcurrency,
+            BackgroundCap = source.BackgroundCap,
+            MaxOutputTokensClamp = source.MaxOutputTokensClamp,
+            MaxPromptTokensClamp = source.MaxPromptTokensClamp,
+            RequestsPerMinute = source.RequestsPerMinute,
+            TokensPerMinute = source.TokensPerMinute
         };
     }
 
@@ -1178,6 +1528,34 @@ public sealed partial class DaemonState : IDisposable
         return resolved;
     }
 
+    private List<EventEntry> ReadEventsSinceLocked(long sinceId)
+    {
+        return _events.Where(e => e.Id > sinceId).Take(300).ToList();
+    }
+
+    private static EventStreamResponse BuildEventStreamResponse(long sinceId, List<EventEntry> events)
+    {
+        if (events.Count > 0)
+        {
+            return new EventStreamResponse
+            {
+                LastEventId = events[^1].Id,
+                Events = events
+            };
+        }
+
+        return new EventStreamResponse
+        {
+            LastEventId = sinceId,
+            Events = new List<EventEntry>()
+        };
+    }
+
+    private static TaskCompletionSource<bool> CreateEventSignal()
+    {
+        return new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
     private void AddEvent(EventCategory category, string level, string message, string detail)
     {
         var entry = new EventEntry
@@ -1197,39 +1575,48 @@ public sealed partial class DaemonState : IDisposable
             _events.RemoveRange(0, _events.Count - 2000);
         }
 
-        _eventWriteBuffer.Add(JsonSerializer.Serialize(entry));
+        _eventLogChannel.Writer.TryWrite(JsonSerializer.Serialize(entry));
 
-        if (_eventWriteBuffer.Count >= EventWriteBufferLimit)
-        {
-            FlushEventBufferCore();
-        }
+        var previousSignal = _eventSignal;
+        _eventSignal = CreateEventSignal();
+        previousSignal.TrySetResult(true);
     }
 
-    private void FlushEventBuffer()
+    private async Task RunEventLogWriterAsync()
     {
-        lock (_lock)
-        {
-            FlushEventBufferCore();
-        }
-    }
-
-    private void FlushEventBufferCore()
-    {
-        if (_eventWriteBuffer.Count == 0)
-        {
-            return;
-        }
+        var batch = new List<string>(EventWriterBatchSize);
 
         try
         {
-            var payload = string.Join(Environment.NewLine, _eventWriteBuffer) + Environment.NewLine;
-            _eventWriteBuffer.Clear();
-            File.AppendAllText(_eventLogPath, payload);
-            RotateEventLogIfNeeded();
+            while (await _eventLogChannel.Reader.WaitToReadAsync().ConfigureAwait(false))
+            {
+                batch.Clear();
+                while (batch.Count < EventWriterBatchSize && _eventLogChannel.Reader.TryRead(out var line))
+                {
+                    batch.Add(line);
+                }
+
+                if (batch.Count == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Directory.CreateDirectory(_runtimeDirectory);
+                    var payload = string.Join(Environment.NewLine, batch) + Environment.NewLine;
+                    File.AppendAllText(_eventLogPath, payload);
+                    RotateEventLogIfNeeded();
+                }
+                catch
+                {
+                    // Swallow I/O errors — event log is best-effort
+                }
+            }
         }
         catch
         {
-            // Swallow I/O errors — event log is best-effort
+            // Background writer exits cleanly on channel completion
         }
     }
 
@@ -1309,19 +1696,6 @@ public sealed partial class DaemonState : IDisposable
 
     internal static string RedactSensitiveText(string input, bool includePaths = false)
     {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return string.Empty;
-        }
-
-        var redacted = PromptRedactionRegex().Replace(input, "prompt=[REDACTED]");
-
-        if (!includePaths)
-        {
-            redacted = WindowsPathRegex().Replace(redacted, "[PATH]");
-            redacted = UnixPathRegex().Replace(redacted, "[PATH]");
-        }
-
-        return redacted;
+        return SensitiveDataRedactor.RedactSensitiveText(input, includePaths);
     }
 }
