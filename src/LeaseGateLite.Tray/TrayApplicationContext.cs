@@ -17,7 +17,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     public TrayApplicationContext()
     {
-        _httpClient = new HttpClient
+        var authHandler = new DaemonAuthHandler(new DaemonAuthTokenLoader(), new HttpClientHandler());
+        _httpClient = new HttpClient(authHandler, disposeHandler: true)
         {
             BaseAddress = new Uri("http://localhost:5177"),
             Timeout = TimeSpan.FromSeconds(4)

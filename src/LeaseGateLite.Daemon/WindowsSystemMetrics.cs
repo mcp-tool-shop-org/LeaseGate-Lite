@@ -4,9 +4,9 @@ namespace LeaseGateLite.Daemon;
 
 /// <summary>
 /// Windows-native system metrics via GlobalMemoryStatusEx and performance counters.
-/// Returns accurate CPU and RAM data that matches Task Manager.
+/// Samples CPU and RAM on a background loop so callers read cached values without blocking.
 /// </summary>
-public sealed class WindowsSystemMetrics : ISystemMetrics
+public sealed class WindowsSystemMetrics : ISystemMetrics, IDisposable
 {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
     private class MEMORYSTATUSEX
@@ -31,80 +31,34 @@ public sealed class WindowsSystemMetrics : ISystemMetrics
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX lpBuffer);
 
-    private readonly object _lock = new();
+    private readonly CancellationTokenSource _cts = new();
+    private readonly Task _samplerTask;
     private System.Diagnostics.PerformanceCounter? _cpuCounter;
-    private DateTime _lastCpuSample = DateTime.MinValue;
-    private int _cachedCpuPercent;
+    private volatile int _cachedCpuPercent;
+    private volatile int _cachedAvailableRamPercent;
+    private int _disposed;
 
-    /// <summary>
-    /// Get system-wide CPU usage percentage (0-100).
-    /// Cached for 1 second to avoid excessive sampling.
-    /// Uses Performance Counter for accurate system-wide CPU measurement.
-    /// </summary>
-    public int GetCpuPercent()
+    public WindowsSystemMetrics()
     {
-        lock (_lock)
-        {
-            var now = DateTime.UtcNow;
-            if (now - _lastCpuSample < TimeSpan.FromSeconds(1))
-            {
-                return _cachedCpuPercent;
-            }
-
-            try
-            {
-                if (_cpuCounter is null)
-                {
-                    _cpuCounter = new System.Diagnostics.PerformanceCounter("Processor", "% Processor Time", "_Total");
-                    // First call to NextValue() always returns 0, so we need to call it once to initialize
-                    _cpuCounter.NextValue();
-                    _lastCpuSample = now;
-                    return _cachedCpuPercent; // Return cached value on initialization
-                }
-
-                var cpuValue = _cpuCounter.NextValue();
-                _cachedCpuPercent = (int)Math.Round(cpuValue);
-                _cachedCpuPercent = Math.Clamp(_cachedCpuPercent, 0, 100);
-                _lastCpuSample = now;
-
-                return _cachedCpuPercent;
-            }
-            catch
-            {
-                // Fallback to moderate value on any failure
-                // This can happen if Performance Counters are disabled
-                return 50;
-            }
-        }
+        _cachedAvailableRamPercent = SampleAvailableRamPercentCore();
+        _samplerTask = Task.Run(() => RunSamplerLoopAsync(_cts.Token));
     }
 
     /// <summary>
-    /// Get available RAM percentage (0-100).
-    /// Uses GlobalMemoryStatusEx - matches Task Manager exactly.
-    /// Formula: 100 * ullAvailPhys / ullTotalPhys
+    /// Get system-wide CPU usage percentage (0-100) from the background sampler cache.
+    /// Never blocks on PerformanceCounter initialization or sampling.
+    /// </summary>
+    public int GetCpuPercent()
+    {
+        return _cachedCpuPercent;
+    }
+
+    /// <summary>
+    /// Get available RAM percentage (0-100) from the background sampler cache.
     /// </summary>
     public int GetAvailableRamPercent()
     {
-        try
-        {
-            var memStatus = new MEMORYSTATUSEX();
-            if (!GlobalMemoryStatusEx(memStatus))
-            {
-                // P/Invoke failed - return conservative value
-                return 35;
-            }
-
-            // This is the "can't lie" calculation
-            // ullAvailPhys = bytes of physical RAM available right now
-            // ullTotalPhys = total physical RAM installed
-            var availablePercent = (int)Math.Round(100.0 * memStatus.ullAvailPhys / memStatus.ullTotalPhys);
-            return Math.Clamp(availablePercent, 0, 100);
-        }
-        catch
-        {
-            // Fallback on any exception
-            return 35;
-        }
+        return _cachedAvailableRamPercent;
     }
 
     /// <summary>
@@ -125,7 +79,7 @@ public sealed class WindowsSystemMetrics : ISystemMetrics
         try
         {
             var memStatus = new MEMORYSTATUSEX();
-            if (!GlobalMemoryStatusEx(memStatus))
+            if (!GlobalMemoryStatusEx(memStatus) || memStatus.ullTotalPhys == 0)
             {
                 return (0, 0, 0, 0);
             }
@@ -140,6 +94,103 @@ public sealed class WindowsSystemMetrics : ISystemMetrics
         catch
         {
             return (0, 0, 0, 0);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            _cts.Cancel();
+            _samplerTask.Wait(TimeSpan.FromMilliseconds(500));
+        }
+        catch
+        {
+            // Best-effort shutdown
+        }
+        finally
+        {
+            _cpuCounter?.Dispose();
+            _cpuCounter = null;
+            _cts.Dispose();
+        }
+    }
+
+    private async Task RunSamplerLoopAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            InitializeCpuCounter();
+
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+            {
+                _cachedCpuPercent = SampleCpuPercentCore();
+                _cachedAvailableRamPercent = SampleAvailableRamPercentCore();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Normal shutdown
+        }
+    }
+
+    private void InitializeCpuCounter()
+    {
+        try
+        {
+            _cpuCounter = new System.Diagnostics.PerformanceCounter("Processor", "% Processor Time", "_Total");
+            // First call to NextValue() always returns 0; prime the counter on the background thread.
+            _ = _cpuCounter.NextValue();
+        }
+        catch
+        {
+            _cpuCounter?.Dispose();
+            _cpuCounter = null;
+            _cachedCpuPercent = 50;
+        }
+    }
+
+    private int SampleCpuPercentCore()
+    {
+        try
+        {
+            if (_cpuCounter is null)
+            {
+                InitializeCpuCounter();
+                return _cachedCpuPercent;
+            }
+
+            var cpuValue = _cpuCounter.NextValue();
+            return Math.Clamp((int)Math.Round(cpuValue), 0, 100);
+        }
+        catch
+        {
+            return 50;
+        }
+    }
+
+    private static int SampleAvailableRamPercentCore()
+    {
+        try
+        {
+            var memStatus = new MEMORYSTATUSEX();
+            if (!GlobalMemoryStatusEx(memStatus) || memStatus.ullTotalPhys == 0)
+            {
+                return 35;
+            }
+
+            var availablePercent = (int)Math.Round(100.0 * memStatus.ullAvailPhys / memStatus.ullTotalPhys);
+            return Math.Clamp(availablePercent, 0, 100);
+        }
+        catch
+        {
+            return 35;
         }
     }
 }

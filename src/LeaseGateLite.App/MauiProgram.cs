@@ -1,5 +1,6 @@
-﻿using Microsoft.Extensions.Logging;
-using System.Diagnostics;
+﻿using System.Diagnostics;
+using LeaseGateLite.Contracts;
+using Microsoft.Extensions.Logging;
 
 namespace LeaseGateLite.App;
 
@@ -18,13 +19,16 @@ public static class MauiProgram
 			});
 
 		builder.Services.AddTransient<MainPage>();
+		builder.Services.AddSingleton<DaemonAuthTokenLoader>();
+		builder.Services.AddTransient<DaemonAuthHandler>();
 		builder.Services.AddHttpClient<DaemonApiClient>(client =>
 		{
 			client.BaseAddress = new Uri("http://localhost:5177");
 			client.Timeout = TimeSpan.FromSeconds(5);
 			client.DefaultRequestHeaders.Add("X-Client-AppId", "LeaseGateLite.App");
 			client.DefaultRequestHeaders.Add("X-Process-Name", Process.GetCurrentProcess().ProcessName);
-		});
+		})
+		.AddHttpMessageHandler<DaemonAuthHandler>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
@@ -35,41 +39,46 @@ public static class MauiProgram
 
 	private static void HookCrashLogging()
 	{
-		var logDir = Path.GetTempPath();
-		var firstChanceLog = Path.Combine(logDir, "leasegate-firstchance.log");
-		var crashLog = Path.Combine(logDir, "leasegate-crash.log");
+		var crashLogWriter = new CrashLogWriter();
+		crashLogWriter.EnsureSecureDirectory();
 
-		// Managed first-chance exceptions (very noisy but extremely informative)
-		AppDomain.CurrentDomain.FirstChanceException += (s, e) =>
+		var enableFirstChance =
+#if DEBUG
+			true;
+#else
+			string.Equals(
+				Environment.GetEnvironmentVariable("LEASEGATE_ENABLE_FIRST_CHANCE_LOG"),
+				"1",
+				StringComparison.Ordinal);
+#endif
+
+		if (enableFirstChance)
 		{
-			try
+			AppDomain.CurrentDomain.FirstChanceException += (s, e) =>
 			{
-				File.AppendAllText(firstChanceLog,
-					$"{DateTime.Now:o} FIRST_CHANCE: {e.Exception.GetType().FullName}: {e.Exception.Message}\n");
-			}
-			catch { }
-		};
+				crashLogWriter.Append(
+					"leasegate-firstchance.log",
+					"FIRST_CHANCE",
+					$"{e.Exception.GetType().FullName}: {e.Exception.Message}");
+			};
+		}
 
 		// Unhandled exceptions
 		AppDomain.CurrentDomain.UnhandledException += (s, e) =>
 		{
-			try
-			{
-				File.AppendAllText(crashLog,
-					$"{DateTime.Now:o} UNHANDLED: {e.ExceptionObject}\n");
-			}
-			catch { }
+			crashLogWriter.Append(
+				"leasegate-crash.log",
+				"UNHANDLED",
+				e.ExceptionObject?.ToString());
 		};
 
 		// Unobserved task exceptions
 		TaskScheduler.UnobservedTaskException += (s, e) =>
 		{
-			try
-			{
-				File.AppendAllText(crashLog,
-					$"{DateTime.Now:o} UNOBSERVED: {e.Exception}\n");
-			}
-			catch { }
+			crashLogWriter.Append(
+				"leasegate-crash.log",
+				"UNOBSERVED",
+				e.Exception?.ToString());
 			e.SetObserved();
 		};
 
@@ -79,16 +88,17 @@ public static class MauiProgram
 		{
 			Microsoft.UI.Xaml.Application.Current.UnhandledException += (s, e) =>
 			{
-				try
-				{
-					File.AppendAllText(crashLog,
-						$"{DateTime.Now:o} WINUI: {e.Exception}\n");
-				}
-				catch { }
+				crashLogWriter.Append(
+					"leasegate-crash.log",
+					"WINUI",
+					e.Exception?.ToString() ?? e.Message);
 				e.Handled = false; // keep default crash behavior
 			};
 		}
-		catch { } // Application.Current might not be set yet
+		catch
+		{
+			// Application.Current might not be set yet
+		}
 #endif
 	}
 }

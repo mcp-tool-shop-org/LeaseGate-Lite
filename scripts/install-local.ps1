@@ -20,10 +20,16 @@ if (-not (Test-Path $zipPath)) {
 New-Item -ItemType Directory -Path $tempExtract | Out-Null
 Expand-Archive -Path $zipPath -DestinationPath $tempExtract -Force
 
-if (Test-Path $installDir) {
-    Remove-Item $installDir -Recurse -Force
+# Preserve runtime state (daemon.token, config, logs, diagnostics) across reinstalls
+if (-not (Test-Path $installDir)) {
+    New-Item -ItemType Directory -Path $installDir | Out-Null
 }
-New-Item -ItemType Directory -Path $installDir | Out-Null
+foreach ($subDir in @("app", "daemon", "tray")) {
+    $targetSubDir = Join-Path $installDir $subDir
+    if (Test-Path $targetSubDir) {
+        Remove-Item $targetSubDir -Recurse -Force
+    }
+}
 Copy-Item "$tempExtract\*" $installDir -Recurse -Force
 
 $daemonExe = Join-Path $installDir "daemon\LeaseGateLite.Daemon.exe"
@@ -31,7 +37,7 @@ $appExe = Join-Path $installDir "app\LeaseGateLite.App.exe"
 $trayExe = Join-Path $installDir "tray\LeaseGateLite.Tray.exe"
 
 if (Test-Path $daemonExe) {
-    Start-Process -FilePath $daemonExe -ArgumentList "--run" -WindowStyle Hidden | Out-Null
+    Start-Process -FilePath $daemonExe -ArgumentList "--run --require-auth" -WindowStyle Hidden | Out-Null
 }
 
 if ($EnableAutostart -and (Test-Path $daemonExe)) {
@@ -48,5 +54,5 @@ if (Test-Path $appExe) {
 
 Remove-Item $tempExtract -Recurse -Force -ErrorAction SilentlyContinue
 
-Write-Host "Install complete. LeaseGate-Lite is now running with Balanced defaults."
+Write-Host "Install complete. LeaseGate-Lite is now running with Balanced defaults and default-on loopback token auth."
 Write-Host "Open the Control Panel to adjust anything, or leave it as-is for smooth day-to-day use."

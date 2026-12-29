@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using LeaseGateLite.Contracts;
 using LeaseGateLite.Daemon;
 using Microsoft.AspNetCore.Http.Timeouts;
@@ -8,7 +7,8 @@ const string MutexName = "Local\\LeaseGateLite.Daemon.Singleton";
 
 var cliArgs = args.Select(a => a.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 var enableSimulation = cliArgs.Contains("--enable-simulation");
-var requireAuth = cliArgs.Contains("--require-auth");
+// Token authentication is enabled by default; --require-auth is accepted as a backwards-compatible no-op.
+const bool requireAuth = true;
 
 if (cliArgs.Contains("--install-autostart"))
 {
@@ -86,47 +86,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseRequestTimeouts();
 
-// Optional auth token — when --require-auth is set, generate/load a token file
-string? authToken = null;
-if (requireAuth)
-{
-    var tokenPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite", "daemon.token");
-    Directory.CreateDirectory(Path.GetDirectoryName(tokenPath)!);
-    if (File.Exists(tokenPath))
-    {
-        authToken = File.ReadAllText(tokenPath).Trim();
-    }
+var (authToken, tokenPath) = DaemonTokenStore.LoadOrCreateToken();
+Console.WriteLine($"auth token file: {tokenPath}");
 
-    if (string.IsNullOrWhiteSpace(authToken))
-    {
-        authToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-        File.WriteAllText(tokenPath, authToken);
-    }
-
-    Console.WriteLine($"auth token file: {tokenPath}");
-}
-
-app.Use(async (context, next) =>
-{
-    // Auth check — if --require-auth is active, validate X-Auth-Token header
-    if (authToken is not null)
-    {
-        var provided = context.Request.Headers["X-Auth-Token"].ToString();
-        if (!string.Equals(provided, authToken, StringComparison.Ordinal))
-        {
-            context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(new { error = "missing or invalid X-Auth-Token header" });
-            return;
-        }
-    }
-
-    var daemonState = context.RequestServices.GetRequiredService<DaemonState>();
-    var clientAppId = context.Request.Headers["X-Client-AppId"].ToString();
-    var processName = context.Request.Headers["X-Process-Name"].ToString();
-    var signature = context.Request.Headers["X-Client-Signature"].ToString();
-    daemonState.RegisterClient(clientAppId, processName, signature);
-    await next();
-});
+app.UseMiddleware<DaemonSecurityMiddleware>(authToken, requireAuth);
 
 app.MapGet("/status", (DaemonState daemon) => Results.Ok(daemon.GetStatus()));
 
@@ -177,14 +140,14 @@ app.MapGet("/diagnostics/preview", (bool? includePaths, bool? includeVerbose, Da
 
 app.MapGet("/events/tail", (int? n, DaemonState daemon) => Results.Ok(daemon.GetEvents(n ?? 200)));
 
-app.MapGet("/events/stream", (long? sinceId, int? timeoutMs, DaemonState daemon) =>
-    Results.Ok(daemon.GetEventsSince(sinceId ?? 0, timeoutMs ?? 2500)));
-    
+app.MapGet("/events/stream", async (long? sinceId, int? timeoutMs, DaemonState daemon, HttpContext httpContext) =>
+    Results.Ok(await daemon.WaitForEventsAsync(sinceId ?? 0, timeoutMs ?? DaemonState.DefaultEventStreamTimeoutMs, httpContext.RequestAborted)));
+
 app.MapGet("/presets", (DaemonState daemon) => Results.Ok(daemon.GetPresets()));
-    
+
 app.MapPost("/preset/preview", (PresetApplyRequest request, DaemonState daemon) =>
     Results.Ok(daemon.PreviewPreset(request.Name)));
-    
+
 app.MapPost("/preset/apply", (PresetApplyRequest request, DaemonState daemon) =>
 {
     var result = daemon.ApplyPreset(request.Name);
