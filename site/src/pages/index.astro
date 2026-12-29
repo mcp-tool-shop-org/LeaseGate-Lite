@@ -31,3 +31,26 @@ import { config } from '../site-config';
     </Section>
   ))}
 </BaseLayout>
+
+<script is:inline>
+  (() => {
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const openMenus = document.querySelectorAll('header details[open]');
+      for (const menu of openMenus) {
+        menu.removeAttribute('open');
+        const summary = menu.querySelector('summary');
+        if (summary instanceof HTMLElement) summary.focus();
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest('header details a[href^="#"]');
+      if (!link) return;
+      const menu = link.closest('details');
+      if (menu instanceof HTMLDetailsElement) menu.removeAttribute('open');
+    });
+  })();
+</script>

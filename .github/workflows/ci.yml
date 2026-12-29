@@ -46,6 +46,9 @@ jobs:
         shell: bash
         run: npx --yes @dogfood-lab/atlas@1.28.0 check
 
+      - name: Dependency audit (site)
+        run: npm audit --audit-level=moderate --prefix site
+
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

@@ -38,10 +38,18 @@
                  WidthRequest="12"
                  HeightRequest="12"
                  CornerRadius="6"
-                 Color="#B0B0B0" />
+                 Color="{AppThemeBinding Light={StaticResource StatusDisconnectedLight}, Dark={StaticResource StatusDisconnectedDark}}"
+                 SemanticProperties.Description="Daemon status: Disconnected" />
+            <Label x:Name="StatusHeatLabel"
+                   Text="Disconnected"
+                   FontSize="12"
+                   FontAttributes="Bold"
+                   VerticalOptions="Center"
+                   SemanticProperties.Description="Current heat state" />
             <Label Text="LeaseGate Lite"
                FontAttributes="Bold"
-                    FontSize="20" />
+                    FontSize="20"
+                    SemanticProperties.HeadingLevel="Level1" />
             <Label x:Name="ConnectionStateLabel"
                Text="Disconnected"
                     FontSize="13" />
@@ -54,7 +62,9 @@
                VerticalOptions="Center" />
             <Picker x:Name="ModePicker"
                 WidthRequest="120"
-                ItemsSource="{StaticResource Modes}" />
+                ItemsSource="{StaticResource Modes}"
+                SemanticProperties.Description="Operating mode"
+                SemanticProperties.Hint="Choose Embedded or Daemon mode" />
             <Label x:Name="EndpointLabel"
                FontFamily="OpenSansSemibold"
                VerticalOptions="Center"
@@ -101,7 +111,8 @@
             <VerticalStackLayout Spacing="10">
                 <Label Text="First-time setup: set it and forget it"
                        FontAttributes="Bold"
-                       FontSize="16" />
+                       FontSize="16"
+                       SemanticProperties.HeadingLevel="Level2" />
                 <Label Text="Pick a goal, choose optional comfort toggles, and finish in under 30 seconds."
                        FontSize="12" />
                   <Label x:Name="FirstRunSuggestionLabel"
@@ -145,13 +156,17 @@
                     <HorizontalStackLayout Spacing="6">
                         <Switch x:Name="FirstRunResponsiveSwitch"
                                 IsToggled="True"
-                                Toggled="OnFirstRunToggleChanged" />
+                                Toggled="OnFirstRunToggleChanged"
+                                SemanticProperties.Description="Keep UI responsive"
+                                SemanticProperties.Hint="Reserve capacity for interactive desktop work during first-run setup" />
                         <Label Text="Keep UI responsive"
                                VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <HorizontalStackLayout Spacing="6">
                         <Switch x:Name="FirstRunStartOnLoginSwitch"
-                                Toggled="OnFirstRunToggleChanged" />
+                                Toggled="OnFirstRunToggleChanged"
+                                SemanticProperties.Description="Start on login during first-run setup"
+                                SemanticProperties.Hint="Automatically start the LeaseGate Lite daemon when you sign in" />
                         <Label Text="Start on login"
                                VerticalOptions="Center" />
                     </HorizontalStackLayout>
@@ -220,11 +235,13 @@
             <VerticalStackLayout Spacing="10">
              <Label Text="Audit Checklist"
                    FontAttributes="Bold"
-                   FontSize="16" />
+                   FontSize="16"
+                   SemanticProperties.HeadingLevel="Level2" />
 
             <Label Text="A) Service control"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Connect / Reconnect"
                 CommandParameter="Service"
                 Clicked="OnChecklistJumpClicked" />
@@ -249,56 +266,64 @@
 
             <Label Text="B) Live status"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Heat + active calls + queue + pressure"
                 CommandParameter="LiveStatus"
                 Clicked="OnChecklistJumpClicked" />
 
             <Label Text="C) Core throttling controls"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Concurrency + reserve + cap + cooldown"
                 CommandParameter="Concurrency"
                 Clicked="OnChecklistJumpClicked" />
 
             <Label Text="D) Adaptive throttle tuning"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Soft/hard/recovery/smoothing"
                 CommandParameter="Adaptive"
                 Clicked="OnChecklistJumpClicked" />
 
             <Label Text="E) Request shaping"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Token clamps + overflow + retries"
                 CommandParameter="Shaping"
                 Clicked="OnChecklistJumpClicked" />
 
             <Label Text="F) Rate limiting"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Requests/min + tokens/min + burst"
                 CommandParameter="RateLimits"
                 Clicked="OnChecklistJumpClicked" />
 
             <Label Text="G) Presets"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
                  <Button Text="Quiet/Balanced/Performance + Custom"
                 CommandParameter="Presets"
                 Clicked="OnChecklistJumpClicked" />
 
                  <Label Text="H) Per-app profiles"
                      FontAttributes="Bold"
-                     FontSize="13" />
+                     FontSize="13"
+                     SemanticProperties.HeadingLevel="Level3" />
                  <Button Text="Recent apps + per-app preset/overrides"
                   CommandParameter="Profiles"
                   Clicked="OnChecklistJumpClicked" />
 
                  <Label Text="I) Diagnostics + audit-lite"
                    FontAttributes="Bold"
-                   FontSize="13" />
+                   FontSize="13"
+                   SemanticProperties.HeadingLevel="Level3" />
             <Button Text="Export + Event Tail + Summary Copy"
                 CommandParameter="Diagnostics"
                 Clicked="OnChecklistJumpClicked" />
@@ -320,7 +345,8 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Service"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Manage daemon lifecycle and local connection state." />
                 <HorizontalStackLayout Spacing="8">
                 <Button Text="Reconnect"
@@ -336,7 +362,9 @@
                       <Label Text="Start on login"
                           VerticalOptions="Center" />
                       <Switch x:Name="StartOnLoginSwitch"
-                        Toggled="OnStartOnLoginToggled" />
+                        Toggled="OnStartOnLoginToggled"
+                        SemanticProperties.Description="Start on login"
+                        SemanticProperties.Hint="Automatically start the LeaseGate Lite daemon when you sign in" />
                       <Label x:Name="StartOnLoginStatusLabel"
                           FontSize="12"
                           VerticalOptions="Center" />
@@ -363,7 +391,8 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Live Status"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Observe pressure, clamp mode, and effective capacity." />
                 <HorizontalStackLayout Spacing="8">
                 <Label Text="Heat:" />
@@ -401,7 +430,9 @@
                       <Label Text="Tray notifications"
                           VerticalOptions="Center" />
                       <Switch x:Name="NotificationsSwitch"
-                        Toggled="OnNotificationsToggled" />
+                        Toggled="OnNotificationsToggled"
+                        SemanticProperties.Description="Tray notifications"
+                        SemanticProperties.Hint="Enable or disable opt-in rate-limited system tray notifications" />
                       <Label x:Name="NotificationsStatusLabel"
                           FontSize="12"
                           VerticalOptions="Center" />
@@ -415,7 +446,8 @@
                       IsVisible="False"
                       FontSize="12" />
                   <Label Text="What changed?"
-                      FontAttributes="Bold" />
+                      FontAttributes="Bold"
+                      SemanticProperties.HeadingLevel="Level3" />
                   <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
                       <Label x:Name="Decision1Label" Grid.Row="0" Grid.Column="0" FontSize="12" />
                       <Button x:Name="Decision1Button" Grid.Row="0" Grid.Column="1" Text="Open" Clicked="OnDecisionJumpClicked" />
@@ -436,54 +468,67 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Concurrency"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Set base concurrency and reserved capacity behavior." />
                 <Label Text="Lower concurrency = steadier performance; higher concurrency = more throughput with more heat risk."
                        FontSize="12" />
                 <HorizontalStackLayout Spacing="6">
                     <Label x:Name="MaxConcurrencyLabel" VerticalOptions="Center" />
-                    <Button Text="?" WidthRequest="28" HeightRequest="28" Padding="0" CommandParameter="MaxConcurrency" Clicked="OnInlineHelpClicked" />
+                    <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="MaxConcurrency" Clicked="OnInlineHelpClicked" SemanticProperties.Description="Help for max concurrency" />
                 </HorizontalStackLayout>
                 <Label Text="How many total AI calls can run in parallel under normal conditions."
                        FontSize="12" />
                 <Slider x:Name="MaxConcurrencySlider"
                     Minimum="1"
                     Maximum="32"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Max concurrency (base)"
+                    SemanticProperties.Hint="Range 1 to 32. Recommended range: 4 to 16 for most home PCs." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.1*,0.4*,0.5*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
                 <Label Text="Recommended range: 4–16 for most home PCs."
                        FontSize="11" />
                 <HorizontalStackLayout Spacing="6">
                     <Label x:Name="InteractiveReserveLabel" VerticalOptions="Center" />
-                    <Button Text="?" WidthRequest="28" HeightRequest="28" Padding="0" CommandParameter="InteractiveReserve" Clicked="OnInlineHelpClicked" />
+                    <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="InteractiveReserve" Clicked="OnInlineHelpClicked" SemanticProperties.Description="Help for interactive reserve" />
                 </HorizontalStackLayout>
                 <Label Text="Keeps foreground interactions responsive by reserving slots."
                        FontSize="12" />
                 <Slider x:Name="InteractiveReserveSlider"
                     Minimum="0"
                     Maximum="16"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Interactive reserve"
+                    SemanticProperties.Hint="Range 0 to 16 slots. Recommended range: 1 to 4 reserved slots." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.08*,0.2*,0.72*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
+                <Label Text="Recommended range: 1–4 reserved slots."
+                       FontSize="11" />
                 <Label x:Name="BackgroundCapLabel" />
                 <Label Text="Limits background work so your active app stays smooth."
                        FontSize="12" />
                 <Slider x:Name="BackgroundCapSlider"
                     Minimum="0"
                     Maximum="32"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Background cap"
+                    SemanticProperties.Hint="Range 0 to 32 calls. Recommended range: 3 to 18 background calls." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.1*,0.45*,0.45*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
+                <Label Text="Recommended range: 3–18 background calls."
+                       FontSize="11" />
                 <HorizontalStackLayout Spacing="8">
                 <Label Text="Cool-down" />
                 <Picker x:Name="CooldownBehaviorPicker"
                     WidthRequest="150"
                     ItemsSource="{StaticResource CooldownModes}"
-                    SelectedIndexChanged="OnConfigChanged" />
+                    SelectedIndexChanged="OnConfigChanged"
+                    SemanticProperties.Description="Cool-down behavior"
+                    SemanticProperties.Hint="Choose Off, Mild, or Aggressive cooldown under high pressure" />
                 </HorizontalStackLayout>
                 <Label Text="When pressure gets high, cooldown reduces active work to recover faster."
                        FontSize="12" />
@@ -504,56 +549,73 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Adaptive Throttle"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Tune soft/hard clamp transitions and recovery smoothing." />
                 <Label Text="Lower thresholds clamp earlier; higher thresholds favor throughput over smoothness."
                        FontSize="12" />
                 <HorizontalStackLayout Spacing="6">
                     <Label x:Name="SoftThresholdLabel" VerticalOptions="Center" />
-                    <Button Text="?" WidthRequest="28" HeightRequest="28" Padding="0" CommandParameter="SoftThreshold" Clicked="OnInlineHelpClicked" />
+                    <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="SoftThreshold" Clicked="OnInlineHelpClicked" SemanticProperties.Description="Help for soft threshold" />
                 </HorizontalStackLayout>
                 <Label Text="Pressure point where gentle reductions begin."
                        FontSize="12" />
                 <Slider x:Name="SoftThresholdSlider"
                     Minimum="40"
                     Maximum="95"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Soft threshold percent"
+                    SemanticProperties.Hint="Range 40 to 95 percent. Recommended range: 59 to 79 percent." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.35*,0.35*,0.3*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
+                <Label Text="Recommended range: 59%–79%."
+                       FontSize="11" />
                 <HorizontalStackLayout Spacing="6">
                     <Label x:Name="HardThresholdLabel" VerticalOptions="Center" />
-                    <Button Text="?" WidthRequest="28" HeightRequest="28" Padding="0" CommandParameter="HardThreshold" Clicked="OnInlineHelpClicked" />
+                    <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="HardThreshold" Clicked="OnInlineHelpClicked" SemanticProperties.Description="Help for hard threshold" />
                 </HorizontalStackLayout>
                 <Label Text="Pressure point where stronger emergency clamping starts."
                        FontSize="12" />
                 <Slider x:Name="HardThresholdSlider"
                     Minimum="50"
                     Maximum="99"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Hard threshold percent"
+                    SemanticProperties.Hint="Range 50 to 99 percent. Recommended range: 70 to 87 percent." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.4*,0.35*,0.25*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
+                <Label Text="Recommended range: 70%–87%."
+                       FontSize="11" />
                 <Label x:Name="RecoveryRateLabel" />
                 <Label Text="How quickly limits relax after pressure falls."
                        FontSize="12" />
                 <Slider x:Name="RecoveryRateSlider"
                     Minimum="5"
                     Maximum="100"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Recovery rate percent"
+                    SemanticProperties.Hint="Range 5 to 100 percent. Recommended range: 19 to 53 percent." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.15*,0.35*,0.5*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
+                <Label Text="Recommended range: 19%–53%."
+                       FontSize="11" />
                 <Label x:Name="SmoothingLabel" />
                 <Label Text="Higher smoothing means fewer abrupt clamp swings."
                        FontSize="12" />
                 <Slider x:Name="SmoothingSlider"
                     Minimum="5"
                     Maximum="95"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Smoothing percent"
+                    SemanticProperties.Hint="Range 5 to 95 percent. Recommended range: 23 to 59 percent." />
                 <Grid HeightRequest="3" ColumnDefinitions="0.2*,0.4*,0.4*">
-                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light=#B8C1CC, Dark=#505A66}" Opacity="0.45" />
+                    <BoxView Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource RangeBarLight}, Dark={StaticResource RangeBarDark}}" Opacity="1" />
                 </Grid>
+                <Label Text="Recommended range: 23%–59%."
+                       FontSize="11" />
                 <Label x:Name="AdaptiveImpactPreviewLabel"
                        FontSize="12"
                        FontFamily="OpenSansSemibold" />
@@ -569,38 +631,49 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Request Shaping"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Bound prompt/output size and define overflow and retry behavior." />
                 <HorizontalStackLayout Spacing="6">
                     <Label x:Name="MaxOutputTokensLabel" VerticalOptions="Center" />
-                    <Button Text="?" WidthRequest="28" HeightRequest="28" Padding="0" CommandParameter="OutputCap" Clicked="OnInlineHelpClicked" />
+                    <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="OutputCap" Clicked="OnInlineHelpClicked" SemanticProperties.Description="Help for max output tokens cap" />
                 </HorizontalStackLayout>
                 <Slider x:Name="MaxOutputTokensSlider"
                     Minimum="64"
                     Maximum="4096"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Max output tokens clamp"
+                    SemanticProperties.Hint="Range 64 to 4096 tokens" />
                 <Label x:Name="MaxPromptTokensLabel" />
                 <Slider x:Name="MaxPromptTokensSlider"
                     Minimum="256"
                     Maximum="32000"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Max prompt and context tokens clamp"
+                    SemanticProperties.Hint="Range 256 to 32000 tokens" />
                 <HorizontalStackLayout Spacing="8">
                 <Label Text="Overflow" />
                 <Picker x:Name="OverflowBehaviorPicker"
                     WidthRequest="150"
                     ItemsSource="{StaticResource OverflowModes}"
-                    SelectedIndexChanged="OnConfigChanged" />
+                    SelectedIndexChanged="OnConfigChanged"
+                    SemanticProperties.Description="Overflow behavior"
+                    SemanticProperties.Hint="Choose TrimOldest, Deny, or QueueOnly when queues are full" />
                 </HorizontalStackLayout>
                 <Label x:Name="MaxRetriesLabel" />
                 <Slider x:Name="MaxRetriesSlider"
                     Minimum="0"
                     Maximum="8"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Max retries"
+                    SemanticProperties.Hint="Range 0 to 8 retry attempts" />
                 <Label x:Name="RetryBackoffLabel" />
                 <Slider x:Name="RetryBackoffSlider"
                     Minimum="100"
                     Maximum="5000"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Retry backoff milliseconds"
+                    SemanticProperties.Hint="Range 100 to 5000 milliseconds" />
                 <Label Text="✅ Covered by: E) Request shaping"
                    FontSize="12" />
             </VerticalStackLayout>
@@ -613,23 +686,30 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Rate Limits"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Control per-minute request and token throughput." />
                 <Label x:Name="RequestsPerMinuteLabel" />
                 <Slider x:Name="RequestsPerMinuteSlider"
                     Minimum="10"
                     Maximum="1000"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Requests per minute"
+                    SemanticProperties.Hint="Range 10 to 1000 requests per minute" />
                 <Label x:Name="TokensPerMinuteLabel" />
                 <Slider x:Name="TokensPerMinuteSlider"
                     Minimum="1000"
                     Maximum="500000"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Tokens per minute"
+                    SemanticProperties.Hint="Range 1000 to 500000 tokens per minute" />
                 <Label x:Name="BurstAllowanceLabel" />
                 <Slider x:Name="BurstAllowanceSlider"
                     Minimum="1"
                     Maximum="100"
-                    ValueChanged="OnConfigChanged" />
+                    ValueChanged="OnConfigChanged"
+                    SemanticProperties.Description="Burst allowance"
+                    SemanticProperties.Hint="Range 1 to 100 burst requests" />
                 <Label Text="✅ Covered by: F) Rate limiting"
                    FontSize="12" />
             </VerticalStackLayout>
@@ -642,8 +722,9 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Presets"
                    FontSize="18"
-                   FontAttributes="Bold" />
-                                <Button Text="?" WidthRequest="28" HeightRequest="28" Padding="0" CommandParameter="Presets" Clicked="OnInlineHelpClicked" HorizontalOptions="Start" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
+                                <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="Presets" Clicked="OnInlineHelpClicked" HorizontalOptions="Start" SemanticProperties.Description="Help for presets" />
                      <Label Text="Apply and persist practical local operating profiles." />
                 <HorizontalStackLayout Spacing="8">
                 <Button Text="Quiet (Laptop)"
@@ -675,13 +756,16 @@
                 <VerticalStackLayout Spacing="8">
                 <Label Text="Profiles"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                 <Label Text="Assign per-app presets and per-app throughput overrides." />
                 <HorizontalStackLayout Spacing="8">
                     <Label Text="Recent app" VerticalOptions="Center" />
                     <Picker x:Name="RecentAppsPicker"
                         WidthRequest="320"
-                        SelectedIndexChanged="OnRecentAppChanged" />
+                        SelectedIndexChanged="OnRecentAppChanged"
+                        SemanticProperties.Description="Recent client app"
+                        SemanticProperties.Hint="Select an observed app to configure per-app overrides" />
                 </HorizontalStackLayout>
                 <HorizontalStackLayout Spacing="8">
                     <Button Text="App Quiet"
@@ -696,32 +780,44 @@
                 <Slider x:Name="ProfileMaxConcurrencySlider"
                     Minimum="1"
                     Maximum="32"
-                    ValueChanged="OnProfileOverrideChanged" />
+                    ValueChanged="OnProfileOverrideChanged"
+                    SemanticProperties.Description="App max concurrency"
+                    SemanticProperties.Hint="Range 1 to 32 parallel calls for the selected app" />
                 <Label x:Name="ProfileBackgroundCapLabel" />
                 <Slider x:Name="ProfileBackgroundCapSlider"
                     Minimum="0"
                     Maximum="32"
-                    ValueChanged="OnProfileOverrideChanged" />
+                    ValueChanged="OnProfileOverrideChanged"
+                    SemanticProperties.Description="App background cap"
+                    SemanticProperties.Hint="Range 0 to 32 background calls for the selected app" />
                 <Label x:Name="ProfileMaxOutputLabel" />
                 <Slider x:Name="ProfileMaxOutputSlider"
                     Minimum="64"
                     Maximum="4096"
-                    ValueChanged="OnProfileOverrideChanged" />
+                    ValueChanged="OnProfileOverrideChanged"
+                    SemanticProperties.Description="App max output tokens"
+                    SemanticProperties.Hint="Range 64 to 4096 output tokens for the selected app" />
                 <Label x:Name="ProfileMaxPromptLabel" />
                 <Slider x:Name="ProfileMaxPromptSlider"
                     Minimum="256"
                     Maximum="32000"
-                    ValueChanged="OnProfileOverrideChanged" />
+                    ValueChanged="OnProfileOverrideChanged"
+                    SemanticProperties.Description="App max prompt and context tokens"
+                    SemanticProperties.Hint="Range 256 to 32000 prompt tokens for the selected app" />
                 <Label x:Name="ProfileRequestsPerMinuteLabel" />
                 <Slider x:Name="ProfileRequestsPerMinuteSlider"
                     Minimum="10"
                     Maximum="1000"
-                    ValueChanged="OnProfileOverrideChanged" />
+                    ValueChanged="OnProfileOverrideChanged"
+                    SemanticProperties.Description="App requests per minute"
+                    SemanticProperties.Hint="Range 10 to 1000 requests per minute for the selected app" />
                 <Label x:Name="ProfileTokensPerMinuteLabel" />
                 <Slider x:Name="ProfileTokensPerMinuteSlider"
                     Minimum="1000"
                     Maximum="500000"
-                    ValueChanged="OnProfileOverrideChanged" />
+                    ValueChanged="OnProfileOverrideChanged"
+                    SemanticProperties.Description="App tokens per minute"
+                    SemanticProperties.Hint="Range 1000 to 500000 tokens per minute for the selected app" />
 
                 <Button Text="Apply App Override"
                     Clicked="OnApplyAppProfileClicked" />
@@ -738,14 +834,16 @@
             <VerticalStackLayout Spacing="8">
                 <Label Text="Diagnostics"
                    FontSize="18"
-                   FontAttributes="Bold" />
+                   FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Export runtime snapshots and inspect recent event evidence." />
                   <Border StrokeShape="RoundRectangle 10"
                        Padding="8"
                        BackgroundColor="{AppThemeBinding Light=#F7F9FC, Dark=#23272E}">
                       <VerticalStackLayout Spacing="6">
                        <Label Text="Trust &amp; Privacy"
-                           FontAttributes="Bold" />
+                           FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level3" />
                        <Label Text="We never store prompts by default."
                            FontSize="12" />
                        <Label Text="Diagnostics export contains config and event summaries only unless you explicitly opt into more detail."
@@ -754,7 +852,9 @@
                         <Label Text="Include verbose diagnostics"
                             VerticalOptions="Center" />
                         <Switch x:Name="IncludeVerboseSwitch"
-                             IsToggled="False" />
+                             IsToggled="False"
+                             SemanticProperties.Description="Include verbose diagnostics"
+                             SemanticProperties.Hint="Opt into extra detail in exported diagnostics bundles" />
                        </HorizontalStackLayout>
                        <Button Text="Show me exactly what's in export"
                             Clicked="OnPreviewDiagnosticsClicked" />
@@ -776,25 +876,33 @@
                 <HorizontalStackLayout Spacing="8">
                     <Label Text="Include file paths in support bundle"
                            VerticalOptions="Center" />
-                    <Switch x:Name="IncludePathsSwitch" />
+                    <Switch x:Name="IncludePathsSwitch"
+                            SemanticProperties.Description="Include file paths in support bundle"
+                            SemanticProperties.Hint="Include local file paths when exporting diagnostics" />
                 </HorizontalStackLayout>
                     <HorizontalStackLayout Spacing="12">
                     <HorizontalStackLayout Spacing="4">
                         <Switch x:Name="FilterLeaseSwitch"
                             IsToggled="True"
-                            Toggled="OnEventFilterToggled" />
+                            Toggled="OnEventFilterToggled"
+                            SemanticProperties.Description="Filter lease events"
+                            SemanticProperties.Hint="Show or hide lease events in the live event tail" />
                         <Label Text="Leases" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <HorizontalStackLayout Spacing="4">
                         <Switch x:Name="FilterPressureSwitch"
                             IsToggled="True"
-                            Toggled="OnEventFilterToggled" />
+                            Toggled="OnEventFilterToggled"
+                            SemanticProperties.Description="Filter pressure events"
+                            SemanticProperties.Hint="Show or hide pressure events in the live event tail" />
                         <Label Text="Pressure" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <HorizontalStackLayout Spacing="4">
                         <Switch x:Name="FilterConfigSwitch"
                             IsToggled="True"
-                            Toggled="OnEventFilterToggled" />
+                            Toggled="OnEventFilterToggled"
+                            SemanticProperties.Description="Filter config events"
+                            SemanticProperties.Hint="Show or hide configuration events in the live event tail" />
                         <Label Text="Config" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     </HorizontalStackLayout>
@@ -805,11 +913,12 @@
                 <VerticalStackLayout x:Name="TechnicalDetailsPanel"
                                      IsVisible="False"
                                      Spacing="8">
-                    <Label Text="Event Tail (Live)" FontAttributes="Bold" />
+                    <Label Text="Event Tail (Live)" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level3" />
                     <Editor x:Name="EventsEditor"
                         HeightRequest="190"
                         IsReadOnly="True"
-                        FontFamily="Courier New" />
+                        FontFamily="Courier New"
+                        SemanticProperties.Description="Live event tail log (read-only)" />
                 </VerticalStackLayout>
                 <Label Text="✅ Covered by: H) Diagnostics + audit-lite"
                    FontSize="12" />
@@ -823,14 +932,16 @@
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Audit Harness"
                                    FontSize="18"
-                                   FontAttributes="Bold" />
+                                   FontAttributes="Bold"
+                                   SemanticProperties.HeadingLevel="Level2" />
                             <Label Text="Run scripted verification against daemon endpoints and event evidence." />
                             <Button Text="Run Audit Harness"
                                     Clicked="OnRunAuditHarnessClicked" />
                             <Editor x:Name="AuditResultsEditor"
                                     HeightRequest="220"
                                     IsReadOnly="True"
-                                    FontFamily="OpenSansSemibold" />
+                                    FontFamily="OpenSansSemibold"
+                                    SemanticProperties.Description="Audit harness results (read-only)" />
                             <Label Text="✅ Covered by: Phase 2 checklist-backed verification"
                                    FontSize="12" />
                         </VerticalStackLayout>
@@ -847,9 +958,21 @@
             StrokeShape="RoundRectangle 10"
             Margin="0,0,4,4"
             BackgroundColor="{AppThemeBinding Light=#EEF7EE, Dark=#213221}">
-        <Label Text="Settings applied"
-               FontSize="12"
-               FontAttributes="Bold" />
+        <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+            <Label x:Name="ApplyToastLabel"
+                   Text="Settings applied"
+                   FontSize="12"
+                   FontAttributes="Bold"
+                   VerticalOptions="Center" />
+            <Button x:Name="ApplyToastDismissButton"
+                    Text="Dismiss"
+                    FontSize="12"
+                    Padding="8,4"
+                    MinimumWidthRequest="44"
+                    MinimumHeightRequest="44"
+                    Clicked="OnDismissApplyToastClicked"
+                    SemanticProperties.Description="Dismiss confirmation toast" />
+        </HorizontalStackLayout>
     </Border>
     </Grid>
 

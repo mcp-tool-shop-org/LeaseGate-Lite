@@ -7,7 +7,10 @@ public partial class MainPage : ContentPage
 {
 	private const string CustomPresetKey = "leasegatelite.custom.preset";
 	private const string FirstRunCompletedKey = "leasegatelite.firstRun.completed";
+	private const string ToastDurationPreferenceKey = "leasegatelite.toastDurationMs";
+	private const int DefaultToastDurationMs = 6000;
 	private readonly DaemonApiClient _daemonApiClient;
+	private readonly IAccessibilityAnnouncer _announcer;
 	private readonly Dictionary<string, Border> _sectionCards;
 	private StatusSnapshot? _latestStatus;
 	private LiteConfig _currentConfig = new();
@@ -22,12 +25,74 @@ public partial class MainPage : ContentPage
 	private bool _daemonReachable = true;
 	private readonly bool _animationsEnabled = !Preferences.Default.Get("leasegatelite.reduceMotion", false);
 	private long _lastEventId;
+	private CancellationTokenSource? _eventStreamCts;
+	private CancellationTokenSource? _toastDismissCts;
+	private bool _pollTimerStarted;
+	private string? _lastConnectionAnnouncement;
+	private string? _lastHeatAnnouncement;
+	private string? _lastClampAnnouncement;
+	private string? _lastPendingAnnouncement;
 	private readonly List<EventEntry> _eventBuffer = new();
 	private readonly List<SeenClient> _recentProfileApps = new();
 	private ProfilesSnapshotResponse? _profiles;
 	private string _firstRunGoal = "Balanced";
 	private bool _firstRunKeepUiResponsive = true;
 	private bool _firstRunStartOnLogin;
+
+	private void AnnounceIfChanged(ref string? lastValue, string message)
+	{
+		if (string.IsNullOrWhiteSpace(message) || string.Equals(lastValue, message, StringComparison.Ordinal))
+		{
+			return;
+		}
+
+		lastValue = message;
+		_announcer.Announce(message);
+	}
+
+	private long AdvanceLastEventId(long candidateId)
+	{
+		while (true)
+		{
+			var current = Interlocked.Read(ref _lastEventId);
+			if (candidateId <= current)
+			{
+				return current;
+			}
+
+			if (Interlocked.CompareExchange(ref _lastEventId, candidateId, current) == current)
+			{
+				return candidateId;
+			}
+		}
+	}
+
+	private static bool IsDarkTheme()
+	{
+		return Application.Current?.RequestedTheme == AppTheme.Dark;
+	}
+
+	private static Color GetThemeColor(string lightKey, string darkKey, string lightFallback, string darkFallback)
+	{
+		var isDark = IsDarkTheme();
+		var key = isDark ? darkKey : lightKey;
+		if (Application.Current?.Resources.TryGetValue(key, out var value) == true && value is Color color)
+		{
+			return color;
+		}
+
+		return Color.FromArgb(isDark ? darkFallback : lightFallback);
+	}
+
+	private void ApplyDisconnectedStatusUi(string connectionLabel, string detailText)
+	{
+		ConnectionStateLabel.Text = connectionLabel;
+		DiagnosticsPathLabel.Text = detailText;
+		StatusHeatLabel.Text = "Disconnected";
+		StatusDot.Color = GetThemeColor("StatusDisconnectedLight", "StatusDisconnectedDark", "#6E6E6E", "#B0B0B0");
+		SemanticProperties.SetDescription(StatusDot, "Daemon status: Disconnected");
+		AnnounceIfChanged(ref _lastConnectionAnnouncement, $"{connectionLabel}. {detailText}");
+	}
 
 	// Centralized daemon call wrapper for error handling
 	private async Task SafeDaemonCallAsync(string actionName, Func<Task> action)
@@ -39,19 +104,27 @@ public partial class MainPage : ContentPage
 		catch (HttpRequestException)
 		{
 			_daemonReachable = false;
-			ConfigStatusLabel.Text = $"Cannot {actionName} - daemon not running";
+			var message = $"Cannot {actionName} - daemon not running";
+			ConfigStatusLabel.Text = message;
+			ApplyDisconnectedStatusUi("Daemon unreachable", message);
 		}
 		catch (TaskCanceledException)
 		{
-			ConfigStatusLabel.Text = $"Timeout while trying to {actionName}";
+			var message = $"Timeout while trying to {actionName}";
+			ConfigStatusLabel.Text = message;
+			_announcer.Announce(message);
 		}
 		catch (System.Text.Json.JsonException ex)
 		{
-			ConfigStatusLabel.Text = $"JSON error: {ex.Message}";
+			var message = $"JSON error: {ex.Message}";
+			ConfigStatusLabel.Text = message;
+			_announcer.Announce(message);
 		}
 		catch (Exception ex)
 		{
-			ConfigStatusLabel.Text = $"{actionName} failed: {ex.Message}";
+			var message = $"{actionName} failed: {ex.Message}";
+			ConfigStatusLabel.Text = message;
+			_announcer.Announce(message);
 		}
 	}
 
@@ -64,30 +137,39 @@ public partial class MainPage : ContentPage
 		catch (HttpRequestException)
 		{
 			_daemonReachable = false;
-			ConfigStatusLabel.Text = $"Cannot {actionName} - daemon not running";
+			var message = $"Cannot {actionName} - daemon not running";
+			ConfigStatusLabel.Text = message;
+			ApplyDisconnectedStatusUi("Daemon unreachable", message);
 			return fallback;
 		}
 		catch (TaskCanceledException)
 		{
-			ConfigStatusLabel.Text = $"Timeout while trying to {actionName}";
+			var message = $"Timeout while trying to {actionName}";
+			ConfigStatusLabel.Text = message;
+			_announcer.Announce(message);
 			return fallback;
 		}
 		catch (System.Text.Json.JsonException ex)
 		{
-			ConfigStatusLabel.Text = $"JSON error: {ex.Message}";
+			var message = $"JSON error: {ex.Message}";
+			ConfigStatusLabel.Text = message;
+			_announcer.Announce(message);
 			return fallback;
 		}
 		catch (Exception ex)
 		{
-			ConfigStatusLabel.Text = $"{actionName} failed: {ex.Message}";
+			var message = $"{actionName} failed: {ex.Message}";
+			ConfigStatusLabel.Text = message;
+			_announcer.Announce(message);
 			return fallback;
 		}
 	}
 
-	public MainPage(DaemonApiClient daemonApiClient)
+	public MainPage(DaemonApiClient daemonApiClient, IAccessibilityAnnouncer? announcer = null)
 	{
 		InitializeComponent();
 		_daemonApiClient = daemonApiClient;
+		_announcer = announcer ?? new MauiAccessibilityAnnouncer();
 		_sectionCards = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase)
 		{
 			["Service"] = CardService,
@@ -106,6 +188,78 @@ public partial class MainPage : ContentPage
 		SizeChanged += OnSizeChanged;
 	}
 
+	protected override void OnAppearing()
+	{
+		base.OnAppearing();
+		StartEventStreamLoop();
+	}
+
+	protected override void OnDisappearing()
+	{
+		StopEventStreamLoop();
+		CancelToastDismissTimer();
+		base.OnDisappearing();
+	}
+
+	private void StartEventStreamLoop()
+	{
+		if (_eventStreamCts is not null && !_eventStreamCts.IsCancellationRequested)
+		{
+			return;
+		}
+
+		StopEventStreamLoop();
+		_eventStreamCts = new CancellationTokenSource();
+		var token = _eventStreamCts.Token;
+		_ = RunEventStreamLoopAsync(token);
+	}
+
+	private void StopEventStreamLoop()
+	{
+		var cts = _eventStreamCts;
+		_eventStreamCts = null;
+		if (cts is null)
+		{
+			return;
+		}
+
+		try
+		{
+			cts.Cancel();
+		}
+		catch
+		{
+			// Ignore cancellation errors on shutdown.
+		}
+		finally
+		{
+			cts.Dispose();
+		}
+	}
+
+	private void CancelToastDismissTimer()
+	{
+		var cts = _toastDismissCts;
+		_toastDismissCts = null;
+		if (cts is null)
+		{
+			return;
+		}
+
+		try
+		{
+			cts.Cancel();
+		}
+		catch
+		{
+			// Ignore cancellation errors on timer reset.
+		}
+		finally
+		{
+			cts.Dispose();
+		}
+	}
+
 	private async void OnLoaded(object? sender, EventArgs e)
 	{
 		try
@@ -115,20 +269,22 @@ public partial class MainPage : ContentPage
 			await RefreshAllAsync();
 			InitializeFirstRunState();
 
-			Dispatcher.StartTimer(TimeSpan.FromSeconds(2), () =>
+			if (!_pollTimerStarted)
 			{
-				_ = RefreshStatusAndEventsAsync();
-				return true;
-			});
+				_pollTimerStarted = true;
+				Dispatcher.StartTimer(TimeSpan.FromSeconds(2), () =>
+				{
+					_ = RefreshStatusAndEventsAsync();
+					return true;
+				});
+			}
 
-			_ = RunEventStreamLoopAsync();
+			StartEventStreamLoop();
 		}
 		catch (Exception ex)
 		{
 			_daemonReachable = false;
-			ConnectionStateLabel.Text = "Failed to connect to daemon";
-			DiagnosticsPathLabel.Text = $"Daemon connection error: {ex.Message}";
-			StatusDot.Color = Color.FromArgb("#B0B0B0");
+			ApplyDisconnectedStatusUi("Failed to connect to daemon", $"Daemon connection error: {ex.Message}");
 		}
 	}
 
@@ -160,9 +316,7 @@ public partial class MainPage : ContentPage
 		catch (HttpRequestException)
 		{
 			_daemonReachable = false;
-			ConnectionStateLabel.Text = "Daemon not running";
-			DiagnosticsPathLabel.Text = "Start the daemon to enable settings and monitoring.";
-			StatusDot.Color = Color.FromArgb("#B0B0B0");
+			ApplyDisconnectedStatusUi("Daemon not running", "Start the daemon to enable settings and monitoring.");
 		}
 	}
 
@@ -272,7 +426,7 @@ public partial class MainPage : ContentPage
 				{
 					_eventBuffer.Clear();
 					_eventBuffer.AddRange(eventTail.Events);
-					_lastEventId = _eventBuffer.LastOrDefault()?.Id ?? 0;
+					AdvanceLastEventId(_eventBuffer.LastOrDefault()?.Id ?? 0);
 					RenderEventBuffer();
 				}
 			}
@@ -280,30 +434,37 @@ public partial class MainPage : ContentPage
 		catch
 		{
 			_daemonReachable = false;
-			ConnectionStateLabel.Text = "Disconnected";
-			DiagnosticsPathLabel.Text = "Daemon unreachable. Showing last known status.";
-			StatusDot.Color = Color.FromArgb("#B0B0B0");
+			ApplyDisconnectedStatusUi("Disconnected", "Daemon unreachable. Showing last known status.");
 		}
 	}
 
-	private async Task RunEventStreamLoopAsync()
+	private async Task RunEventStreamLoopAsync(CancellationToken cancellationToken)
 	{
-		while (true)
+		while (!cancellationToken.IsCancellationRequested)
 		{
 			try
 			{
 				if (_pauseEvents)
 				{
-					await Task.Delay(500);
+					await Task.Delay(500, cancellationToken);
 					continue;
 				}
 
-				var stream = await _daemonApiClient.GetEventsStreamAsync(_lastEventId, 2500, CancellationToken.None);
+				var sinceId = Interlocked.Read(ref _lastEventId);
+				var sw = System.Diagnostics.Stopwatch.StartNew();
+				var stream = await _daemonApiClient.GetEventsStreamAsync(sinceId, 2500, cancellationToken);
+				sw.Stop();
+
 				if (stream is not null && stream.Events.Count > 0)
 				{
+					// Advance cursor synchronously before marshaling UI updates to prevent duplicate re-fetches.
+					var maxEntryId = stream.Events.Max(entry => entry.Id);
+					AdvanceLastEventId(Math.Max(stream.LastEventId, maxEntryId));
+
+					var receivedEvents = stream.Events;
 					MainThread.BeginInvokeOnMainThread(() =>
 					{
-						foreach (var entry in stream.Events)
+						foreach (var entry in receivedEvents)
 						{
 							_eventBuffer.Add(entry);
 						}
@@ -313,17 +474,33 @@ public partial class MainPage : ContentPage
 							_eventBuffer.RemoveRange(0, _eventBuffer.Count - 1200);
 						}
 
-						_lastEventId = Math.Max(_lastEventId, stream.LastEventId);
 						RenderEventBuffer();
 					});
+				}
+				else if (sw.ElapsedMilliseconds < 100)
+				{
+					// Guard against unexpectedly fast empty responses causing a CPU spin against older daemons.
+					await Task.Delay(250, cancellationToken);
 				}
 
 				_eventReconnectDelayMs = 500;
 			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				break;
+			}
 			catch
 			{
 				_daemonReachable = false;
-				await Task.Delay(_eventReconnectDelayMs);
+				try
+				{
+					await Task.Delay(_eventReconnectDelayMs, cancellationToken);
+				}
+				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+				{
+					break;
+				}
+
 				_eventReconnectDelayMs = Math.Min(8000, _eventReconnectDelayMs * 2);
 			}
 		}
@@ -379,11 +556,15 @@ public partial class MainPage : ContentPage
 
 	private void UpdateStatusUi(StatusSnapshot status)
 	{
-		ConnectionStateLabel.Text = !_daemonReachable ? "Daemon unreachable" : status.Connected ? "Connected" : "Disconnected";
+		var connectionText = !_daemonReachable ? "Daemon unreachable" : status.Connected ? "Connected" : "Disconnected";
+		ConnectionStateLabel.Text = connectionText;
+		AnnounceIfChanged(ref _lastConnectionAnnouncement, $"Daemon {connectionText}");
 		EndpointLabel.Text = status.Endpoint;
 		VersionUptimeLabel.Text = $"Version: {status.DaemonVersion}    Uptime: {status.Uptime:hh\\:mm\\:ss}";
 		HeatStateLabel.Text = status.HeatState.ToString();
-		ClampStateLabel.Text = status.AdaptiveClampActive ? "Adaptive clamp active" : "Clamp inactive";
+		var clampText = status.AdaptiveClampActive ? "Adaptive clamp active" : "Clamp inactive";
+		ClampStateLabel.Text = clampText;
+		AnnounceIfChanged(ref _lastClampAnnouncement, clampText);
 		LiveNumbersLabel.Text = $"Active: {status.ActiveCalls}   Queue: {status.InteractiveQueueDepth}/{status.BackgroundQueueDepth}   Effective concurrency: {status.EffectiveConcurrency}";
 		PrimaryActiveLabel.Text = status.ActiveCalls.ToString();
 		PrimaryQueuedLabel.Text = (status.InteractiveQueueDepth + status.BackgroundQueueDepth).ToString();
@@ -408,12 +589,18 @@ public partial class MainPage : ContentPage
 			ConfigStatusLabel.Text = "Daemon not running. Start daemon to apply or revert settings.";
 		}
 
-		var nextColor = status.HeatState switch
-		{
-			HeatState.Calm => Color.FromArgb("#3CB371"),
-			HeatState.Warm => Color.FromArgb("#E8B100"),
-			_ => Color.FromArgb("#D9534F")
-		};
+		var (heatText, nextColor) = !_daemonReachable || !status.Connected
+			? ("Disconnected", GetThemeColor("StatusDisconnectedLight", "StatusDisconnectedDark", "#6E6E6E", "#B0B0B0"))
+			: status.HeatState switch
+			{
+				HeatState.Calm => ("Calm", GetThemeColor("StatusCalmLight", "StatusCalmDark", "#1E7E4A", "#3CB371")),
+				HeatState.Warm => ("Warm", GetThemeColor("StatusWarmLight", "StatusWarmDark", "#9A6700", "#E8B100")),
+				_ => ("Hot", GetThemeColor("StatusHotLight", "StatusHotDark", "#C9302C", "#F07167"))
+			};
+
+		StatusHeatLabel.Text = heatText;
+		SemanticProperties.SetDescription(StatusDot, $"Heat state: {heatText}");
+		AnnounceIfChanged(ref _lastHeatAnnouncement, $"Heat state: {heatText}");
 
 		if (_animationsEnabled && StatusDot.Color != nextColor)
 		{
@@ -505,12 +692,14 @@ public partial class MainPage : ContentPage
 			label.Text = "—";
 			button.IsEnabled = false;
 			button.CommandParameter = null;
+			SemanticProperties.SetDescription(button, "No decision available");
 			return;
 		}
 
 		label.Text = item.text;
 		button.IsEnabled = true;
 		button.CommandParameter = item.target;
+		SemanticProperties.SetDescription(button, $"Open {item.target} controls for decision: {item.text}");
 	}
 
 	private static string BuildFriendlyThrottleSentence(ThrottleReason reason)
@@ -613,7 +802,9 @@ public partial class MainPage : ContentPage
 		StickyPendingPill.IsVisible = pending;
 		PendingPillLabel.Text = pending ? $"Unsaved draft ({changedFieldCount})" : "Unsaved draft";
 		StickyPendingPillLabel.Text = pending ? $"Pending changes ({changedFieldCount})" : "Pending changes";
-		StickyPendingStatusLabel.Text = pending ? $"{changedFieldCount} field(s) changed. Apply or revert anytime." : "No pending changes.";
+		var statusText = pending ? $"{changedFieldCount} field(s) changed. Apply or revert anytime." : "No pending changes.";
+		StickyPendingStatusLabel.Text = statusText;
+		AnnounceIfChanged(ref _lastPendingAnnouncement, statusText);
 	}
 
 	private static int CountConfigChanges(LiteConfig left, LiteConfig right)
@@ -780,10 +971,12 @@ public partial class MainPage : ContentPage
 			}
 
 			Preferences.Default.Set(FirstRunCompletedKey, true);
-			FirstRunBanner.IsVisible = false;
 			FirstRunCompleteChip.IsVisible = true;
+			FirstRunCompleteChip.Focus();
+			FirstRunBanner.IsVisible = false;
 			FirstRunStatusLabel.Text = "Setup complete.";
 			ConfigStatusLabel.Text = "First-run setup complete. You can leave defaults as-is.";
+			_announcer.Announce("First-run setup complete.");
 		});
 	}
 
@@ -810,6 +1003,57 @@ public partial class MainPage : ContentPage
 		NotificationsStatusLabel.Text = result?.Message ?? "notifications update failed";
 	}
 
+	private static View? FindFirstInteractiveControl(IView? root)
+	{
+		if (root is null)
+		{
+			return null;
+		}
+
+		if (root is View view && (!view.IsVisible || !view.IsEnabled))
+		{
+			return null;
+		}
+
+		if (root is Button or Slider or Switch or Picker or Entry or Editor or RadioButton or CheckBox)
+		{
+			return (View)root;
+		}
+
+		if (root is Border border)
+		{
+			return FindFirstInteractiveControl(border.Content);
+		}
+
+		if (root is Layout layout)
+		{
+			foreach (var child in layout.Children)
+			{
+				var match = FindFirstInteractiveControl(child);
+				if (match is not null)
+				{
+					return match;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	private async Task JumpToCardAsync(Border card)
+	{
+		await ControlScroll.ScrollToAsync(card, ScrollToPosition.Start, _animationsEnabled);
+		if (_animationsEnabled)
+		{
+			var original = card.BackgroundColor;
+			card.BackgroundColor = GetThemeColor("CardHighlightLight", "CardHighlightDark", "#E8F0FE", "#1E3A5F");
+			await Task.Delay(550);
+			card.BackgroundColor = original;
+		}
+
+		FindFirstInteractiveControl(card)?.Focus();
+	}
+
 	private async void OnDecisionJumpClicked(object? sender, EventArgs e)
 	{
 		if (sender is not Button button || button.CommandParameter is not string key)
@@ -822,12 +1066,7 @@ public partial class MainPage : ContentPage
 			return;
 		}
 
-		await ControlScroll.ScrollToAsync(card, ScrollToPosition.Start, true);
-		if (_animationsEnabled)
-		{
-			await card.FadeTo(0.75, 70, Easing.CubicInOut);
-			await card.FadeTo(1.0, 120, Easing.CubicOut);
-		}
+		await JumpToCardAsync(card);
 	}
 
 	private async void OnInlineHelpClicked(object? sender, EventArgs e)
@@ -1015,8 +1254,45 @@ public partial class MainPage : ContentPage
 
 	private async Task ShowApplyToastAsync()
 	{
+		CancelToastDismissTimer();
+		ApplyToastLabel.Text = "Settings applied";
 		ApplyToast.IsVisible = true;
-		await Task.Delay(1400);
+		_announcer.Announce("Settings applied.");
+
+		var durationMs = Preferences.Default.Get(ToastDurationPreferenceKey, DefaultToastDurationMs);
+		if (durationMs <= 0)
+		{
+			return;
+		}
+
+		var cts = new CancellationTokenSource();
+		_toastDismissCts = cts;
+		try
+		{
+			await Task.Delay(Math.Max(DefaultToastDurationMs, durationMs), cts.Token);
+			if (!cts.IsCancellationRequested)
+			{
+				ApplyToast.IsVisible = false;
+			}
+		}
+		catch (OperationCanceledException)
+		{
+			// Dismissed manually or replaced by a newer apply confirmation.
+		}
+		finally
+		{
+			if (ReferenceEquals(_toastDismissCts, cts))
+			{
+				_toastDismissCts = null;
+			}
+
+			cts.Dispose();
+		}
+	}
+
+	private void OnDismissApplyToastClicked(object? sender, EventArgs e)
+	{
+		CancelToastDismissTimer();
 		ApplyToast.IsVisible = false;
 	}
 
@@ -1157,11 +1433,7 @@ public partial class MainPage : ContentPage
 			return;
 		}
 
-		await ControlScroll.ScrollToAsync(card, ScrollToPosition.Start, true);
-		var original = card.BackgroundColor;
-		card.BackgroundColor = Color.FromArgb("#E8F0FE");
-		await Task.Delay(550);
-		card.BackgroundColor = original;
+		await JumpToCardAsync(card);
 	}
 
 	private void OnConfigChanged(object? sender, EventArgs e)
