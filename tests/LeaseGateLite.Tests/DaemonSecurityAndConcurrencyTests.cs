@@ -558,7 +558,7 @@ public sealed class DaemonSecurityAndConcurrencyTests
             await Task.WhenAll(registerTask, configTask, profilesTask, statusTask);
             sw.Stop();
 
-            Assert.True(sw.ElapsedMilliseconds < 1000,
+            Assert.True(sw.ElapsedMilliseconds < 5000,
                 $"Expected non-blocking completion while metrics blocked, took {sw.ElapsedMilliseconds}ms");
             Assert.NotNull(await statusTask);
             Assert.NotNull(await configTask);

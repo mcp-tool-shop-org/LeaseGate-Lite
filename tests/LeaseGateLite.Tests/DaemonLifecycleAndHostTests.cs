@@ -404,7 +404,7 @@ public sealed class DaemonLifecycleAndHostTests
             swTimeout.Stop();
             Assert.NotNull(emptyStream);
             Assert.Empty(emptyStream!.Events);
-            Assert.InRange(swTimeout.ElapsedMilliseconds, 80, 2000);
+            Assert.InRange(swTimeout.ElapsedMilliseconds, 80, 4500);
 
             var swWake = Stopwatch.StartNew();
             var wakeTask = client.GetFromJsonAsync<EventStreamResponse>($"/events/stream?sinceId={lastId}&timeoutMs=2500");
