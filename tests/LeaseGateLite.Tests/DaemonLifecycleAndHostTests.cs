@@ -711,7 +711,7 @@ public sealed class DaemonLifecycleAndHostTests
         Assert.EndsWith("...", formatted, StringComparison.Ordinal);
 
         // DaemonVersionInfo resolves semantic version from assembly metadata
-        Assert.Equal("1.0.1", DaemonVersionInfo.Current);
+        Assert.Equal("1.0.2", DaemonVersionInfo.Current);
     }
 
     [Fact]
