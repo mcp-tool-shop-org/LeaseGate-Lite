@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-29
+
+### Fixed
+- **WS08 Round-2 hardening, zero NuGet advisories & site accessibility (`#77`):** Closed Round-2 reliability/security findings across all 5 .NET 10 projects (`264/264` tests, Release `-warnaserror` `0` warnings, `0` NuGet advisories, `--locked-mode`) and upgraded `@mcptoolshop/site-theme` to `2.4.3`.
+
 ## [1.0.1] - 2026-03-19
 
 ### Fixed
