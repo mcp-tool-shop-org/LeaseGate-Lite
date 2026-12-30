@@ -154,23 +154,33 @@
     "files": [
       {
         "commits": 1,
+        "lines": 21,
+        "path": ".editorconfig"
+      },
+      {
+        "commits": 1,
         "lines": 24,
         "path": ".github/SECURITY.md"
       },
       {
-        "commits": 3,
-        "lines": 38,
+        "commits": 4,
+        "lines": 98,
         "path": ".github/dependabot.yml"
       },
       {
-        "commits": 11,
-        "lines": 62,
+        "commits": 12,
+        "lines": 199,
         "path": ".github/workflows/ci.yml"
       },
       {
-        "commits": 4,
-        "lines": 30,
+        "commits": 5,
+        "lines": 40,
         "path": ".github/workflows/pages.yml"
+      },
+      {
+        "commits": 1,
+        "lines": 176,
+        "path": ".github/workflows/release.yml"
       },
       {
         "commits": 1,
@@ -183,8 +193,13 @@
         "path": "CONTRIBUTING.md"
       },
       {
-        "commits": 3,
-        "lines": 8,
+        "commits": 1,
+        "lines": 14,
+        "path": "Directory.Build.props"
+      },
+      {
+        "commits": 4,
+        "lines": 15,
         "path": "README.md"
       },
       {
@@ -203,8 +218,8 @@
         "path": "USABILITY_CHECKLIST.md"
       },
       {
-        "commits": 6,
-        "lines": 112,
+        "commits": 7,
+        "lines": 134,
         "path": "atlas/README.md"
       },
       {
@@ -213,19 +228,24 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 6,
-        "lines": 260,
+        "commits": 7,
+        "lines": 344,
         "path": "atlas/page.json"
       },
       {
-        "commits": 6,
-        "lines": 575,
+        "commits": 7,
+        "lines": 860,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 6,
-        "lines": 1521,
+        "commits": 7,
+        "lines": 1867,
         "path": "atlas/structure.json"
+      },
+      {
+        "commits": 1,
+        "lines": 62,
+        "path": "scripts/check-nuget-vulnerabilities.ps1"
       },
       {
         "commits": 1,
@@ -233,9 +253,19 @@
         "path": "scripts/demo-60s-v0.1.0.ps1"
       },
       {
-        "commits": 1,
-        "lines": 16,
+        "commits": 2,
+        "lines": 153,
         "path": "scripts/install-local.ps1"
+      },
+      {
+        "commits": 1,
+        "lines": 79,
+        "path": "scripts/package-v0.1.0.ps1"
+      },
+      {
+        "commits": 1,
+        "lines": 113,
+        "path": "scripts/package.ps1"
       },
       {
         "commits": 1,
@@ -248,13 +278,13 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 10,
-        "lines": 8339,
+        "commits": 11,
+        "lines": 9402,
         "path": "site/package-lock.json"
       },
       {
-        "commits": 5,
-        "lines": 21,
+        "commits": 6,
+        "lines": 29,
         "path": "site/package.json"
       },
       {
@@ -263,9 +293,14 @@
         "path": "site/src/content/docs/handbook/daemon-api.md"
       },
       {
-        "commits": 1,
-        "lines": 23,
+        "commits": 2,
+        "lines": 25,
         "path": "site/src/pages/index.astro"
+      },
+      {
+        "commits": 1,
+        "lines": 4,
+        "path": "site/src/site-config.ts"
       },
       {
         "commits": 1,
@@ -278,38 +313,48 @@
         "path": "src/LeaseGateLite.App/AccessibilityAnnouncer.cs"
       },
       {
-        "commits": 1,
-        "lines": 2,
+        "commits": 2,
+        "lines": 13,
         "path": "src/LeaseGateLite.App/DaemonApiClient.cs"
       },
       {
         "commits": 1,
-        "lines": 277,
+        "lines": 12,
+        "path": "src/LeaseGateLite.App/LeaseGateLite.App.csproj"
+      },
+      {
+        "commits": 2,
+        "lines": 352,
         "path": "src/LeaseGateLite.App/MainPage.xaml"
       },
       {
-        "commits": 2,
-        "lines": 735,
+        "commits": 3,
+        "lines": 1460,
         "path": "src/LeaseGateLite.App/MainPage.xaml.cs"
       },
       {
-        "commits": 2,
-        "lines": 136,
+        "commits": 3,
+        "lines": 195,
         "path": "src/LeaseGateLite.App/MauiProgram.cs"
       },
       {
-        "commits": 1,
-        "lines": 26,
+        "commits": 2,
+        "lines": 28,
         "path": "src/LeaseGateLite.App/Resources/Styles/Colors.xaml"
       },
       {
-        "commits": 1,
-        "lines": 112,
+        "commits": 2,
+        "lines": 116,
         "path": "src/LeaseGateLite.App/Resources/Styles/Styles.xaml"
       },
       {
         "commits": 1,
-        "lines": 98,
+        "lines": 2166,
+        "path": "src/LeaseGateLite.App/packages.lock.json"
+      },
+      {
+        "commits": 2,
+        "lines": 103,
         "path": "src/LeaseGateLite.Contracts/CrashLogWriter.cs"
       },
       {
@@ -324,6 +369,16 @@
       },
       {
         "commits": 1,
+        "lines": 47,
+        "path": "src/LeaseGateLite.Contracts/DaemonVersionInfo.cs"
+      },
+      {
+        "commits": 1,
+        "lines": 139,
+        "path": "src/LeaseGateLite.Contracts/DesktopClientHelpers.cs"
+      },
+      {
+        "commits": 1,
         "lines": 9,
         "path": "src/LeaseGateLite.Contracts/Enums.cs"
       },
@@ -333,8 +388,8 @@
         "path": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj"
       },
       {
-        "commits": 1,
-        "lines": 116,
+        "commits": 2,
+        "lines": 184,
         "path": "src/LeaseGateLite.Contracts/OwnerOnlyAcl.cs"
       },
       {
@@ -344,37 +399,57 @@
       },
       {
         "commits": 1,
+        "lines": 284,
+        "path": "src/LeaseGateLite.Contracts/SingleFlightPoller.cs"
+      },
+      {
+        "commits": 1,
+        "lines": 2,
+        "path": "src/LeaseGateLite.Contracts/StatusModels.cs"
+      },
+      {
+        "commits": 1,
         "lines": 6,
         "path": "src/LeaseGateLite.Contracts/packages.lock.json"
       },
       {
-        "commits": 1,
-        "lines": 4,
+        "commits": 2,
+        "lines": 205,
         "path": "src/LeaseGateLite.Daemon/AutostartManager.cs"
       },
       {
         "commits": 1,
-        "lines": 162,
-        "path": "src/LeaseGateLite.Daemon/DaemonSecurityMiddleware.cs"
+        "lines": 240,
+        "path": "src/LeaseGateLite.Daemon/DaemonHost.cs"
       },
       {
         "commits": 2,
-        "lines": 912,
+        "lines": 164,
+        "path": "src/LeaseGateLite.Daemon/DaemonSecurityMiddleware.cs"
+      },
+      {
+        "commits": 3,
+        "lines": 1096,
         "path": "src/LeaseGateLite.Daemon/DaemonState.cs"
       },
       {
-        "commits": 4,
-        "lines": 13,
+        "commits": 5,
+        "lines": 15,
         "path": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj"
       },
       {
-        "commits": 1,
-        "lines": 57,
+        "commits": 2,
+        "lines": 228,
         "path": "src/LeaseGateLite.Daemon/Program.cs"
       },
       {
         "commits": 1,
-        "lines": 181,
+        "lines": 15,
+        "path": "src/LeaseGateLite.Daemon/SingleInstanceGuard.cs"
+      },
+      {
+        "commits": 2,
+        "lines": 375,
         "path": "src/LeaseGateLite.Daemon/WindowsSystemMetrics.cs"
       },
       {
@@ -389,22 +464,42 @@
       },
       {
         "commits": 1,
-        "lines": 3,
+        "lines": 1,
+        "path": "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj"
+      },
+      {
+        "commits": 2,
+        "lines": 309,
         "path": "src/LeaseGateLite.Tray/TrayApplicationContext.cs"
       },
       {
         "commits": 1,
-        "lines": 193,
+        "lines": 10,
+        "path": "src/LeaseGateLite.Tray/packages.lock.json"
+      },
+      {
+        "commits": 2,
+        "lines": 372,
         "path": "tests/LeaseGateLite.Tests/AccessibilityXamlTests.cs"
       },
       {
         "commits": 1,
-        "lines": 836,
-        "path": "tests/LeaseGateLite.Tests/DaemonSecurityAndConcurrencyTests.cs"
+        "lines": 4,
+        "path": "tests/LeaseGateLite.Tests/AssemblyInfo.cs"
+      },
+      {
+        "commits": 1,
+        "lines": 742,
+        "path": "tests/LeaseGateLite.Tests/DaemonLifecycleAndHostTests.cs"
       },
       {
         "commits": 2,
-        "lines": 77,
+        "lines": 843,
+        "path": "tests/LeaseGateLite.Tests/DaemonSecurityAndConcurrencyTests.cs"
+      },
+      {
+        "commits": 3,
+        "lines": 121,
         "path": "tests/LeaseGateLite.Tests/DaemonStateTests.cs"
       },
       {
@@ -418,8 +513,8 @@
         "path": "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj"
       },
       {
-        "commits": 1,
-        "lines": 174,
+        "commits": 2,
+        "lines": 176,
         "path": "tests/LeaseGateLite.Tests/packages.lock.json"
       }
     ]
@@ -428,9 +523,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-30T00:46:21.243Z",
+  "generatedAt": "2026-12-30T00:46:33.242Z",
   "generatedFrom": {
-    "commit": "150a6ba885f35145f1dbef4a6655e92329889b6a"
+    "commit": "5b96f81fdaa5469513b7284116848643860f6c09"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -492,7 +587,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 32.25,
+    "appliedChangesetLimit": 35.25,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -501,8 +596,8 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T16:13:03-05:00",
-    "inScopeFiles": 129,
+    "headDate": "2026-12-29T19:46:23-05:00",
+    "inScopeFiles": 141,
     "pinnedStart": null,
     "priorFloor": "fallen",
     "qualifyingCommits": 30,
@@ -510,7 +605,7 @@
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-02T21:13:03.000Z",
+    "since": "2026-07-03T00:46:23.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

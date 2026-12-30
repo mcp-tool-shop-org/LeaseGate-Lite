@@ -29,6 +29,10 @@
           "path": ".github/workflows/pages.yml"
         },
         {
+          "hash": "3a02d6160c2912d1dd51d26001749edb72299bbb0837d37a941a85ad0c96fc96",
+          "path": ".github/workflows/release.yml"
+        },
+        {
           "hash": "2b887c387c9dc83be03caee603b36b1cde920046823828d985e0e99072bea64c",
           "path": ".github/workflows/scorecard.yml"
         }
@@ -194,6 +198,10 @@
         {
           "hash": "f3af5208e91fff1a713557af0f25bd83401d3ff3c1bba6faac20f6674a4c52a6",
           "path": "src/LeaseGateLite.App/Resources/Styles/Styles.xaml"
+        },
+        {
+          "hash": "bf5c581ed444a407b4d6465e059b3db2a9976036a614098c3b49303078bc018a",
+          "path": "src/LeaseGateLite.App/packages.lock.json"
         }
       ],
       "globs": [
@@ -231,6 +239,14 @@
           "path": "src/LeaseGateLite.Contracts/DaemonAuthTokenLoader.cs"
         },
         {
+          "hash": "91908875a35ab8484ce69250bb6e821a458d87bb877f0ce699cea08306c011fd",
+          "path": "src/LeaseGateLite.Contracts/DaemonVersionInfo.cs"
+        },
+        {
+          "hash": "9aa4b403e79a761700f0c0492bc1a5a52b84f3201d75b14997582acc417ff0ab",
+          "path": "src/LeaseGateLite.Contracts/DesktopClientHelpers.cs"
+        },
+        {
           "hash": "8cbdd74d378c41cbb4b48c3243024c787821eab4c3ade17b1a25bab72771438f",
           "path": "src/LeaseGateLite.Contracts/Enums.cs"
         },
@@ -257,6 +273,10 @@
         {
           "hash": "ee62c32d54facba9cd5bfc30e0b0242cdc1e8c4306a6fcb11d67dd8a5f878fe2",
           "path": "src/LeaseGateLite.Contracts/SensitiveDataRedactor.cs"
+        },
+        {
+          "hash": "bcef4607b7138c10b1021cfb0679dba1062f5457f56bbfe78ffaf3dfe2af9cb2",
+          "path": "src/LeaseGateLite.Contracts/SingleFlightPoller.cs"
         },
         {
           "hash": "d3455df556b2294f1678b40e75a6b246c71a4618c68ec455554d2c7b63f99dd8",
@@ -288,6 +308,10 @@
         {
           "hash": "75bb42d66c3a4ce6a7ca8f95354de4824c4d60361ccec7c79adfeb35ee8931ee",
           "path": "src/LeaseGateLite.Daemon/AutostartManager.cs"
+        },
+        {
+          "hash": "c34533acefc3a84489455541e0fdfe342b9aab04baeabf877e81c47773f191e2",
+          "path": "src/LeaseGateLite.Daemon/DaemonHost.cs"
         },
         {
           "hash": "67d25dd13b1b76be05f9ff8b44b56fdbdb5689c9bf87e7bb56d1c8b164e7729c",
@@ -367,6 +391,10 @@
         {
           "hash": "c5047804e802773f1c29ce2209603258d034eecf09d1c9ba16ec25102e36e613",
           "path": "src/LeaseGateLite.Tray/TrayApplicationContext.cs"
+        },
+        {
+          "hash": "d8716b2217c1e6be2b4684d2abefc97a6a2a808685b8552806203c2a5b6f5010",
+          "path": "src/LeaseGateLite.Tray/packages.lock.json"
         }
       ],
       "globs": [
@@ -388,6 +416,10 @@
       "externals": 0,
       "files": [
         {
+          "hash": "c05202d374c1067a6ae0117f9b4397e3a3cdcbdd0e174d6470433dbd431087e1",
+          "path": ".editorconfig"
+        },
+        {
           "hash": "a2ed2024c8910ce3fe564c441f179cb93313ce7e57669b4e871f14db43cc12d1",
           "path": ".gitignore"
         },
@@ -398,6 +430,10 @@
         {
           "hash": "b67252fad18019ce101ef927b0a2913870abf94505d5332635a332c630fca9e8",
           "path": "CONTRIBUTING.md"
+        },
+        {
+          "hash": "5360a97a7c448dcd88aec943d615e2fd1f5d4ba6e225271a8904b1cc5b08ad13",
+          "path": "Directory.Build.props"
         },
         {
           "hash": "b75b31f870904fc72a2bc47046e25443ad761787696bef1691c2ed12603794fb",
@@ -503,6 +539,10 @@
       "externals": 0,
       "files": [
         {
+          "hash": "ca236210ae78bcfcb3850d23a5979869bdf1dc0bedae3d64ff2db9e0ba5bda7f",
+          "path": "scripts/check-nuget-vulnerabilities.ps1"
+        },
+        {
           "hash": "3a38ad6e00ea9502089694cbd75ee53a45525488a425c0340bd0298979865112",
           "path": "scripts/demo-60s-v0.1.0.ps1"
         },
@@ -525,6 +565,10 @@
         {
           "hash": "04680763690bfde851030dc73d12eb5a16ccd6b59d90babbed56876730822340",
           "path": "scripts/package-v0.1.0.ps1"
+        },
+        {
+          "hash": "8a6e83d8778b7e1050f171ca1243cb61159e35141c9f4ce97c8418339e71e582",
+          "path": "scripts/package.ps1"
         },
         {
           "hash": "409f865b94dfd939444e6faea0605115752c7ca3d10f1076ec3b5b6b86805c31",
@@ -844,6 +888,10 @@
           "path": "tests/LeaseGateLite.Tests/AssemblyInfo.cs"
         },
         {
+          "hash": "bbb2b28ec26cdb28425050fe578e7dd61e8b197df43a343bfea5a65927690092",
+          "path": "tests/LeaseGateLite.Tests/DaemonLifecycleAndHostTests.cs"
+        },
+        {
           "hash": "9b8d05b8fa96edc6c30972ce548e0f1ef442971676822f8272ad87ba127a1d87",
           "path": "tests/LeaseGateLite.Tests/DaemonSecurityAndConcurrencyTests.cs"
         },
@@ -1120,6 +1168,11 @@
           "files": 1
         },
         {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 1
+        },
+        {
           "boundary": "site",
           "depth": 0,
           "files": 5
@@ -1132,6 +1185,16 @@
       ],
       "readers": [],
       "runs": [
+        {
+          "job": "build-and-test",
+          "path": "scripts/check-nuget-vulnerabilities.ps1",
+          "runKind": "executes"
+        },
+        {
+          "job": "desktop-maui-build",
+          "path": "scripts/check-nuget-vulnerabilities.ps1",
+          "runKind": "executes"
+        },
         {
           "job": "site-check",
           "matched": true,
@@ -1169,7 +1232,7 @@
           "via": "dotnet build"
         }
       ],
-      "runsCount": 5,
+      "runsCount": 6,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -1377,6 +1440,252 @@
       "usesWorkflowToken": false
     },
     {
+      "checksCount": 2,
+      "commands": [
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "-not",
+            ".Trim",
+            "Out-File",
+            "Select-Object",
+            "Where-Object",
+            "Write-Host",
+            "elseif",
+            "throw"
+          ],
+          "step": "Validate version and tag"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Restore dependencies"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Build and test"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "./scripts/check-nuget-vulnerabilities.ps1"
+          ],
+          "step": "Vulnerable packages"
+        },
+        {
+          "dir": "",
+          "job": "package-and-release",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Install MAUI Windows workload"
+        },
+        {
+          "dir": "",
+          "job": "package-and-release",
+          "programs": [
+            "./scripts/check-nuget-vulnerabilities.ps1",
+            "dotnet"
+          ],
+          "step": "Restore and audit MAUI App"
+        },
+        {
+          "dir": "",
+          "job": "package-and-release",
+          "programs": [
+            "./scripts/package.ps1"
+          ],
+          "step": "Package Windows portable archive"
+        },
+        {
+          "dir": "",
+          "job": "package-and-release",
+          "programs": [
+            "-not",
+            "-or",
+            "Test-Path",
+            "gh",
+            "throw"
+          ],
+          "step": "Create, upload, and seal GitHub Release"
+        }
+      ],
+      "elsewhere": [],
+      "file": ".github/workflows/release.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "verify",
+          "runsOn": [
+            {
+              "labels": [
+                "windows-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "os": "win32"
+              }
+            }
+          ]
+        },
+        {
+          "basis": "declared",
+          "name": "package-and-release",
+          "runsOn": [
+            {
+              "labels": [
+                "windows-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "os": "win32"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [
+        {
+          "job": "verify",
+          "path": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj"
+        },
+        {
+          "job": "verify",
+          "path": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj"
+        }
+      ],
+      "name": "Release",
+      "permissions": [
+        "attestations:write",
+        "contents:read",
+        "contents:write",
+        "id-token:write"
+      ],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "LeaseGateLite.App",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "LeaseGateLite.Tray",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "root",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 2
+        },
+        {
+          "boundary": "tests",
+          "depth": 0,
+          "files": 1
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "job": "verify",
+          "path": "Directory.Build.props",
+          "runKind": "checks"
+        },
+        {
+          "job": "package-and-release",
+          "path": "scripts/check-nuget-vulnerabilities.ps1",
+          "runKind": "executes"
+        },
+        {
+          "job": "verify",
+          "path": "scripts/check-nuget-vulnerabilities.ps1",
+          "runKind": "executes"
+        },
+        {
+          "job": "package-and-release",
+          "path": "scripts/package.ps1",
+          "runKind": "executes"
+        },
+        {
+          "job": "package-and-release",
+          "path": "src/LeaseGateLite.App/LeaseGateLite.App.csproj",
+          "runKind": "checks"
+        },
+        {
+          "built": true,
+          "job": "verify",
+          "matched": true,
+          "path": "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj",
+          "runKind": "executes",
+          "via": "dotnet build"
+        },
+        {
+          "job": "verify",
+          "matched": true,
+          "path": "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj",
+          "runKind": "executes",
+          "via": "dotnet build"
+        }
+      ],
+      "runsCount": 6,
+      "secrets": [],
+      "sends": {
+        "assets": [
+          "files"
+        ],
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": true
+      },
+      "stages": [],
+      "tests": [
+        {
+          "files": 1,
+          "job": "verify",
+          "runner": "dotnet test",
+          "step": "Build and test"
+        }
+      ],
+      "triggers": [
+        {
+          "event": "push",
+          "tags": [
+            "v*"
+          ]
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/attest-build-provenance",
+        "actions/checkout",
+        "actions/setup-dotnet",
+        "actions/upload-artifact"
+      ],
+      "usesWorkflowToken": true
+    },
+    {
       "checksCount": 0,
       "commands": [],
       "elsewhere": [],
@@ -1449,10 +1758,21 @@
   "edges": [],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "150a6ba885f35145f1dbef4a6655e92329889b6a",
-    "tracked": 124
+    "commit": "5b96f81fdaa5469513b7284116848643860f6c09",
+    "tracked": 136
   },
   "landings": [
+    {
+      "readers": [
+        {
+          "by": "scripts/package.ps1",
+          "call": "Copy-Item",
+          "confidence": "text"
+        }
+      ],
+      "target": "scripts/install-local.ps1",
+      "writers": []
+    },
     {
       "readers": [
         {
@@ -1536,6 +1856,10 @@
         {
           "by": ".github/workflows/ci.yml",
           "confidence": "config"
+        },
+        {
+          "by": ".github/workflows/release.yml",
+          "confidence": "config"
         }
       ],
       "target": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj",
@@ -1606,6 +1930,10 @@
       "readers": [
         {
           "by": ".github/workflows/ci.yml",
+          "confidence": "config"
+        },
+        {
+          "by": ".github/workflows/release.yml",
           "confidence": "config"
         }
       ],
@@ -1700,6 +2028,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 7,
+  "testFiles": 8,
   "unassigned": []
 }
