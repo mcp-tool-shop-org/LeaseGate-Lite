@@ -927,7 +927,7 @@ public sealed class DaemonStateTests : IDisposable
 
         var status = state.GetStatus();
 
-        Assert.Equal("1.0.1", status.DaemonVersion);
+        Assert.Equal("1.0.2", status.DaemonVersion);
     }
 
     [Fact]
