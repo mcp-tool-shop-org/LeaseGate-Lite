@@ -14,7 +14,8 @@ namespace LeaseGateLite.Tests;
 
 public sealed class DaemonSecurityAndConcurrencyTests
 {
-    private sealed class BlockingSystemMetrics : ISystemMetrics
+    private static readonly string[] ExpectedRotatedTokens = ["stale-token", "fresh-token"];
+    private sealed class BlockingSystemMetrics : ISystemMetrics, IDisposable
     {
         private readonly ManualResetEventSlim _gate = new(false);
         public int CpuCalls;
@@ -29,6 +30,8 @@ public sealed class DaemonSecurityAndConcurrencyTests
         }
 
         public int GetAvailableRamPercent() => 60;
+
+        public void Dispose() => _gate.Dispose();
     }
 
     private sealed class FailingPathSystemMetrics : ISystemMetrics
@@ -479,7 +482,7 @@ public sealed class DaemonSecurityAndConcurrencyTests
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(2, attempts);
-            Assert.Equal(new[] { "stale-token", "fresh-token" }, seenTokens);
+            Assert.Equal(ExpectedRotatedTokens, seenTokens);
             Assert.Equal(2, seenBodies.Count);
             Assert.Contains("Quiet", seenBodies[1], StringComparison.Ordinal);
         }

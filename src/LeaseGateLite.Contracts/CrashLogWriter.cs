@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace LeaseGateLite.Contracts;
 
 /// <summary>
@@ -39,7 +41,8 @@ public sealed class CrashLogWriter
         try
         {
             var sanitized = SensitiveDataRedactor.RedactSensitiveText(rawMessage, includePaths: false);
-            var line = $"{DateTimeOffset.UtcNow:o} {category}: {sanitized}{Environment.NewLine}";
+            var timestamp = DateTimeOffset.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            var line = $"{timestamp} {category}: {sanitized}{Environment.NewLine}";
 
             lock (_lock)
             {

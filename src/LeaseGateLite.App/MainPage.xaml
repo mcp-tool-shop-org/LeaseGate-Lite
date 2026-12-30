@@ -29,49 +29,58 @@
     <Border StrokeShape="RoundRectangle 14"
         Padding="14"
         BackgroundColor="{AppThemeBinding Light=#F6F8FA, Dark=#1E1E1E}">
-        <Grid ColumnDefinitions="Auto,*,Auto"
-          ColumnSpacing="14"
-          VerticalOptions="Center">
-        <HorizontalStackLayout Spacing="8"
-                       VerticalOptions="Center">
+        <FlexLayout Wrap="Wrap"
+          Direction="Row"
+          JustifyContent="SpaceBetween"
+          AlignItems="Center">
+        <FlexLayout Wrap="Wrap"
+                       Direction="Row"
+                       AlignItems="Center">
             <BoxView x:Name="StatusDot"
                  WidthRequest="12"
                  HeightRequest="12"
                  CornerRadius="6"
+                 Margin="0,0,8,0"
                  Color="{AppThemeBinding Light={StaticResource StatusDisconnectedLight}, Dark={StaticResource StatusDisconnectedDark}}"
                  SemanticProperties.Description="Daemon status: Disconnected" />
             <Label x:Name="StatusHeatLabel"
                    Text="Disconnected"
                    FontSize="12"
                    FontAttributes="Bold"
-                   VerticalOptions="Center"
-                   SemanticProperties.Description="Current heat state" />
+                   Margin="0,0,8,0"
+                   VerticalOptions="Center" />
             <Label Text="LeaseGate Lite"
                FontAttributes="Bold"
                     FontSize="20"
+                    Margin="0,0,8,0"
                     SemanticProperties.HeadingLevel="Level1" />
             <Label x:Name="ConnectionStateLabel"
                Text="Disconnected"
-                    FontSize="13" />
-        </HorizontalStackLayout>
+                    FontSize="13"
+                    Margin="0,0,12,0" />
+        </FlexLayout>
 
-        <HorizontalStackLayout Grid.Column="1"
-                       Spacing="8"
-                       VerticalOptions="Center">
+        <FlexLayout Wrap="Wrap"
+                       Direction="Row"
+                       AlignItems="Center">
             <Label Text="Mode"
+               Margin="0,0,8,0"
                VerticalOptions="Center" />
             <Picker x:Name="ModePicker"
                 WidthRequest="120"
+                Margin="0,0,8,0"
                 ItemsSource="{StaticResource Modes}"
                 SemanticProperties.Description="Operating mode"
                 SemanticProperties.Hint="Choose Embedded or Daemon mode" />
             <Label x:Name="EndpointLabel"
                FontFamily="OpenSansSemibold"
+               Margin="0,0,8,0"
                VerticalOptions="Center"
                LineBreakMode="TailTruncation" />
             <Border x:Name="PendingPill"
                 IsVisible="False"
                 Padding="8,2"
+                Margin="0,0,8,0"
                 StrokeShape="RoundRectangle 10"
                 BackgroundColor="{AppThemeBinding Light=#FFF3CD, Dark=#5C4B00}">
                  <Label x:Name="PendingPillLabel"
@@ -79,27 +88,32 @@
                    FontSize="12"
                    FontAttributes="Bold" />
             </Border>
-        </HorizontalStackLayout>
+        </FlexLayout>
 
-        <HorizontalStackLayout Grid.Column="2"
-                       Spacing="8"
-                       VerticalOptions="Center">
+        <FlexLayout Wrap="Wrap"
+                       Direction="Row"
+                       AlignItems="Center">
             <Button x:Name="HeaderStartButton"
                 Text="Start"
+                Margin="0,4,8,4"
                 Clicked="OnStartClicked" />
             <Button x:Name="HeaderStopButton"
                 Text="Stop"
+                Margin="0,4,8,4"
                 Clicked="OnStopClicked" />
             <Button x:Name="HeaderApplyButton"
                 Text="Apply"
+                Margin="0,4,8,4"
                 Clicked="OnApplyClicked" />
             <Button x:Name="HeaderRevertButton"
                 Text="Revert"
+                Margin="0,4,8,4"
                 Clicked="OnRevertClicked" />
             <Button Text="Export"
+                Margin="0,4,0,4"
                 Clicked="OnExportDiagnosticsClicked" />
-        </HorizontalStackLayout>
-        </Grid>
+        </FlexLayout>
+        </FlexLayout>
     </Border>
 
     <Grid Grid.Row="1">
@@ -226,9 +240,11 @@
     <Grid Grid.Row="3"
           x:Name="BodyGrid"
           ColumnDefinitions="320,*"
-          ColumnSpacing="12">
+          ColumnSpacing="12"
+          RowSpacing="12">
 
-        <Border StrokeShape="RoundRectangle 14"
+        <Border x:Name="ChecklistPanel"
+            StrokeShape="RoundRectangle 14"
             Padding="12"
             BackgroundColor="{AppThemeBinding Light=#F8F9FB, Dark=#1D1D1D}">
         <ScrollView>
@@ -449,12 +465,12 @@
                       FontAttributes="Bold"
                       SemanticProperties.HeadingLevel="Level3" />
                   <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
-                      <Label x:Name="Decision1Label" Grid.Row="0" Grid.Column="0" FontSize="12" />
-                      <Button x:Name="Decision1Button" Grid.Row="0" Grid.Column="1" Text="Open" Clicked="OnDecisionJumpClicked" />
-                      <Label x:Name="Decision2Label" Grid.Row="1" Grid.Column="0" FontSize="12" />
-                      <Button x:Name="Decision2Button" Grid.Row="1" Grid.Column="1" Text="Open" Clicked="OnDecisionJumpClicked" />
-                      <Label x:Name="Decision3Label" Grid.Row="2" Grid.Column="0" FontSize="12" />
-                      <Button x:Name="Decision3Button" Grid.Row="2" Grid.Column="1" Text="Open" Clicked="OnDecisionJumpClicked" />
+                      <Label x:Name="Decision1Label" Grid.Row="0" Grid.Column="0" Text="—" FontSize="12" />
+                      <Button x:Name="Decision1Button" Grid.Row="0" Grid.Column="1" Text="Open" IsEnabled="False" SemanticProperties.Description="No decision available" Clicked="OnDecisionJumpClicked" />
+                      <Label x:Name="Decision2Label" Grid.Row="1" Grid.Column="0" Text="—" FontSize="12" />
+                      <Button x:Name="Decision2Button" Grid.Row="1" Grid.Column="1" Text="Open" IsEnabled="False" SemanticProperties.Description="No decision available" Clicked="OnDecisionJumpClicked" />
+                      <Label x:Name="Decision3Label" Grid.Row="2" Grid.Column="0" Text="—" FontSize="12" />
+                      <Button x:Name="Decision3Button" Grid.Row="2" Grid.Column="1" Text="Open" IsEnabled="False" SemanticProperties.Description="No decision available" Clicked="OnDecisionJumpClicked" />
                   </Grid>
                 <Label Text="✅ Covered by: B) Live status"
                    FontSize="12" />
@@ -759,14 +775,15 @@
                    FontAttributes="Bold"
                    SemanticProperties.HeadingLevel="Level2" />
                 <Label Text="Assign per-app presets and per-app throughput overrides." />
-                <HorizontalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <Label Text="Recent app" VerticalOptions="Center" />
                     <Picker x:Name="RecentAppsPicker"
-                        WidthRequest="320"
+                        Grid.Column="1"
+                        HorizontalOptions="Fill"
                         SelectedIndexChanged="OnRecentAppChanged"
                         SemanticProperties.Description="Recent client app"
                         SemanticProperties.Hint="Select an observed app to configure per-app overrides" />
-                </HorizontalStackLayout>
+                </Grid>
                 <HorizontalStackLayout Spacing="8">
                     <Button Text="App Quiet"
                         Clicked="OnProfileQuietClicked" />

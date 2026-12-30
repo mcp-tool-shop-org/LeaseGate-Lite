@@ -16,11 +16,43 @@ internal sealed class FakeSystemMetrics : ISystemMetrics
     public int GetAvailableRamPercent() => AvailableRamPercent;
 }
 
-public sealed class DaemonStateTests
+public sealed class DaemonStateTests : IDisposable
 {
-    private static DaemonState CreateState()
+    private readonly string _tempDir;
+    private readonly List<DaemonState> _createdStates = new();
+
+    public DaemonStateTests()
     {
-        var state = new DaemonState(new FakeSystemMetrics());
+        _tempDir = Path.Combine(Path.GetTempPath(), $"leasegatelite-statetest-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        foreach (var state in _createdStates)
+        {
+            state.Dispose();
+        }
+
+        _createdStates.Clear();
+
+        try
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, true);
+            }
+        }
+        catch
+        {
+            // Best-effort temp cleanup
+        }
+    }
+
+    private DaemonState CreateState(ISystemMetrics? metrics = null)
+    {
+        var state = new DaemonState(metrics ?? new FakeSystemMetrics(), _tempDir);
+        _createdStates.Add(state);
         state.ResetConfig(apply: true);
         state.SetBackgroundPause(false);
         state.SetNotificationsEnabled(false);
@@ -784,7 +816,9 @@ public sealed class DaemonStateTests
 
         Assert.True(applyResult.Success);
 
-        var reloaded = state.GetConfig();
+        // Reload from disk using a fresh DaemonState against the same runtime directory.
+        using var reloadedState = new DaemonState(new FakeSystemMetrics(), _tempDir);
+        var reloaded = reloadedState.GetConfig();
 
         Assert.Equal(16, reloaded.MaxConcurrency);
         Assert.Equal(500, reloaded.RequestsPerMinute);
@@ -997,7 +1031,7 @@ public sealed class DaemonStateTests
             CpuPercent = 250,
             AvailableRamPercent = -15
         };
-        using var state = new DaemonState(metrics);
+        using var state = new DaemonState(metrics, _tempDir);
         state.ResetConfig(apply: true);
 
         for (var i = 0; i < 25; i++)

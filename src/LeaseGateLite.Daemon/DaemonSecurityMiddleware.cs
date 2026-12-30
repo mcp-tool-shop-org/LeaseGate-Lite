@@ -85,7 +85,7 @@ internal static class DaemonTokenStore
         var parentDir = Path.GetDirectoryName(resolvedPath);
         if (!string.IsNullOrWhiteSpace(parentDir))
         {
-            Directory.CreateDirectory(parentDir);
+            OwnerOnlyAcl.EnsureOwnerOnlyDirectory(parentDir);
         }
 
         string? token = null;

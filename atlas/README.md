@@ -1,25 +1,27 @@
 # LeaseGate-Lite: how it works
 
-Mapped at 2026-12-08 from commit c6229f8 by Atlas 1.28.0.
+Mapped at 2026-12-30 from commit 150a6ba by Atlas 1.28.0.
 
 ## What this is
 
-9 parts, mostly C# (29 files), PowerShell (8), CSS (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; CI and Deploy site to GitHub Pages each reach 1 part, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages.
+9 parts, mostly C# (38 files), PowerShell (8), CSS (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; the busiest is CI, which reaches 4 parts. It deploys a site to GitHub Pages.
 
-## What changed since 2026-12-05 (29fbfdb)
+## What changed since 2026-12-08 (c6229f8)
 
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`19 14 * * 5`), Friday at 14:19 UTC; or by hand. It runs no file this map can see.
-- 6 files added, 1 removed and 10 changed content, across 5 parts.
+- CI's push trigger now also names `.editorconfig`, `Directory.Build.props`, `scripts/**` and `site/**` and no longer names `site/astro.config.mjs`, `site/package-lock.json` and `site/package.json`.
+- CI now also runs site/astro.config.mjs and site/src/.
+- CI now also builds src/LeaseGateLite.App/LeaseGateLite.App.csproj and src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj.
+- 9 files added and 38 changed content, across 9 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main touching 8 paths; or by hand. Runs tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj.
+1. **CI.** On a pull request to main; on a push to main touching 9 paths; or by hand. Runs site/astro.config.mjs, site/src/ and tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj; builds src/LeaseGateLite.App/LeaseGateLite.App.csproj and src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj.
 2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`19 14 * * 5`), Friday at 14:19 UTC; or by hand. Runs no file this map can see.
 
 ## What happens through CI
 
-1. The workflow runs tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj in tests.
+1. The workflow runs site/astro.config.mjs and site/src/ in the site and tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj in tests; it builds src/LeaseGateLite.App/LeaseGateLite.App.csproj in LeaseGateLite.App and src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj in LeaseGateLite.Tray.
 
 ## Who reads the results
 
@@ -33,7 +35,7 @@ CI writes nothing this map can see.
 
 ## What breaks what
 
-No part is imported by another part, and no part sits on the path of two doors.
+- **the site** is imported by no other part and sits on the path of 2 doors.
 
 LeaseGateLite.App, LeaseGateLite.Contracts, LeaseGateLite.Daemon, LeaseGateLite.Tray and scripts hold only C# and PowerShell files, which this map does not read, so what uses them cannot be seen.
 
@@ -41,7 +43,7 @@ LeaseGateLite.App, LeaseGateLite.Contracts, LeaseGateLite.Daemon, LeaseGateLite.
 
 No two source files changed together often enough to name.
 
-Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits.
+Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 
@@ -69,6 +71,6 @@ CI runs no code this map can follow, so there is no path of files to read in ord
 
 ## What this map cannot see
 
-- Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions.
+- Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.

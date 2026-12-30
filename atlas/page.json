@@ -4,47 +4,78 @@
     "root",
     "site/"
   ],
-  "breaks": [],
+  "breaks": [
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
+      "name": "site",
+      "partLabel": "the site"
+    }
+  ],
   "changes": {
     "fileCounts": {
-      "added": 6,
+      "added": 9,
       "assigned": 0,
-      "changed": 10,
+      "changed": 38,
       "moved": 0,
-      "parts": 5,
-      "removed": 1,
+      "parts": 9,
+      "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`19 14 * * 5`), Friday at 14:19 UTC; or by hand. It runs no file this map can see.",
+        "sentence": "CI's push trigger now also names `.editorconfig`, `Directory.Build.props`, `scripts/**` and `site/**` and no longer names `site/astro.config.mjs`, `site/package-lock.json` and `site/package.json`.",
         "subjects": [
-          ".github/workflows/scorecard.yml"
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI now also runs site/astro.config.mjs and site/src/.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "site/astro.config.mjs",
+          "site/src/"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI now also builds src/LeaseGateLite.App/LeaseGateLite.App.csproj and src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "src/LeaseGateLite.App/LeaseGateLite.App.csproj",
+          "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "6 files added, 1 removed and 10 changed content, across 5 parts.",
+        "sentence": "9 files added and 38 changed content, across 9 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "29fbfdbd3435d3e9c3cf1e907d58388638baf4b2",
-      "generatedAt": "2026-12-05T19:22:51.619Z"
+      "commit": "c6229f8a79a1813025d5fd3af11e7e2102beb1dc",
+      "generatedAt": "2026-12-08T19:36:53.518Z"
     },
     "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
-    "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
+    "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "c6229f8a79a1813025d5fd3af11e7e2102beb1dc",
+  "commit": "150a6ba885f35145f1dbef4a6655e92329889b6a",
   "defaultBranch": "main",
-  "derived": "9 parts, mostly C# (29 files), PowerShell (8), CSS (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; CI and Deploy site to GitHub Pages each reach 1 part, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages.",
+  "derived": "9 parts, mostly C# (38 files), PowerShell (8), CSS (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; the busiest is CI, which reaches 4 parts. It deploys a site to GitHub Pages.",
   "doors": [
     {
+      "builds": [
+        "src/LeaseGateLite.App/LeaseGateLite.App.csproj",
+        "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj"
+      ],
       "checks": [],
       "checksCount": 0,
       "checksMore": 0,
@@ -55,21 +86,38 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "LeaseGateLite.App",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "LeaseGateLite.Tray",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "site",
+          "depth": 0,
+          "files": 5
+        },
+        {
           "boundary": "tests",
           "depth": 0,
           "files": 1
         }
       ],
       "runs": [
+        "site/astro.config.mjs",
+        "site/src/",
         "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj"
       ],
-      "runsCount": 1,
+      "runsCount": 3,
       "runsMore": 0,
       "sends": [],
       "stages": [],
       "triggers": [
         "on a pull request to main",
-        "on a push to main touching 8 paths",
+        "on a push to main touching 9 paths",
         "or by hand"
       ]
     },
@@ -134,9 +182,9 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-08T19:36:53.518Z",
+  "generatedAt": "2026-12-30T00:46:21.243Z",
   "limits": [
-    "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
+    "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
   "partLabels": {
@@ -159,7 +207,7 @@
   "startNote": "CI runs no code this map can follow, so there is no path of files to read in order.",
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 5,
+  "testFiles": 7,
   "testedBy": {},
   "testedCodeParts": 0,
   "unnamedWrites": 0,

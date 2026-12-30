@@ -17,15 +17,15 @@
           "path": ".github/ISSUE_TEMPLATE/feature_request.md"
         },
         {
-          "hash": "5e080706d8e4f0f167e3e857d39ee5e6366d9bbc3d19aacf8e2b230121e0ee2c",
+          "hash": "32bba5ca593323e22cadfa7cd92639c461408b8647e17dc9aee351f2668bca10",
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "18d744e713b35ad929092b87ed1bf001c4b5c31c58f524f546698433ef75c79b",
+          "hash": "cd1da75e71cb2172b32fd713c784c62bc9e30d1c17721797db8c3267136c2b56",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "f7138f8ab0a4e87c1eb4f80d2cf4c6cf10bc9ae1f7601d4c168648f2cd8b23d3",
+          "hash": "4e5bd0bb74171587f7c0270bf22b7b07ac9f3287bdd2060722a25c34d50747ca",
           "path": ".github/workflows/pages.yml"
         },
         {
@@ -52,6 +52,10 @@
       "externals": 0,
       "files": [
         {
+          "hash": "a6c993e9fccd37630956ba12cc3f6187939159d72306cfefda215446c366e96e",
+          "path": "src/LeaseGateLite.App/AccessibilityAnnouncer.cs"
+        },
+        {
           "hash": "00472f647cc67b470580da547a7fb8d7bc91d937ad8c1dd05e29d115fd1d4a1a",
           "path": "src/LeaseGateLite.App/App.xaml"
         },
@@ -68,23 +72,23 @@
           "path": "src/LeaseGateLite.App/AppShell.xaml.cs"
         },
         {
-          "hash": "70b0df6054dbfc12eb8a12863a62cfbeb86e0c822e86886ce6ff52693bbfdfc9",
+          "hash": "11ecb9af615c82d1e5753d7c49f77343ddb89db6d9d04389f9b44813ce4013b2",
           "path": "src/LeaseGateLite.App/DaemonApiClient.cs"
         },
         {
-          "hash": "9a7a0a81b32bde38f145392f3b1b35143bba496b6dac51dfa08cca7b72d36c20",
+          "hash": "be90e9bada539bed6b5af42b4317e2d887f219df0ed0041b5064ba7325de2bb2",
           "path": "src/LeaseGateLite.App/LeaseGateLite.App.csproj"
         },
         {
-          "hash": "43c490bfb4fc5c399141d4f0df291d4bc01dc49f80bc6030b7bd7b77fa60441c",
+          "hash": "2c0641f84a51fa6b050c1fd3bd4789b3320d1dfcc1a05cea104d83b8f6b23d10",
           "path": "src/LeaseGateLite.App/MainPage.xaml"
         },
         {
-          "hash": "7e4cf9d977a7d46c92089445be0b115ddae1cd94160f778dd2b0e9062560ce07",
+          "hash": "7d7b518a5f7d3276e7708a1fd8597c54f680b7f13b59b51a90a6378e435fb863",
           "path": "src/LeaseGateLite.App/MainPage.xaml.cs"
         },
         {
-          "hash": "fb31da13b637c83a62ef82197e63237fe6eefb353362aed0bc7a74254c9f6d81",
+          "hash": "7d869f31127b0217afec26aeb405ebb866c65a46198772de0ad6ccbbf96e1cab",
           "path": "src/LeaseGateLite.App/MauiProgram.cs"
         },
         {
@@ -184,11 +188,11 @@
           "path": "src/LeaseGateLite.App/Resources/Splash/splash.svg"
         },
         {
-          "hash": "ff7495cda3c01b413b6b568c50f59ea95da5d8735600557e64514e0ca6e3f8e4",
+          "hash": "b61d93f053750f1f70e4aba08731e141a3f3d0c571d6090fdf2ffa19c583718b",
           "path": "src/LeaseGateLite.App/Resources/Styles/Colors.xaml"
         },
         {
-          "hash": "404d58659960715a06d98b84448bc05adc382511b5df0a306d731a8e8bb0e00e",
+          "hash": "f3af5208e91fff1a713557af0f25bd83401d3ff3c1bba6faac20f6674a4c52a6",
           "path": "src/LeaseGateLite.App/Resources/Styles/Styles.xaml"
         }
       ],
@@ -215,7 +219,19 @@
           "path": "src/LeaseGateLite.Contracts/ConfigModels.cs"
         },
         {
-          "hash": "fbb10dd15ae99164e5fb23e893d5dd39129cd4bf6b069702584e52dcc2653f9d",
+          "hash": "da3ba541c628234467f1e026967132a7d1462d66405cb545747b779f696c9147",
+          "path": "src/LeaseGateLite.Contracts/CrashLogWriter.cs"
+        },
+        {
+          "hash": "412ba75fa9fe57c953d990918194791e679e900564a2e99631a2b9297d837dc7",
+          "path": "src/LeaseGateLite.Contracts/DaemonAuthHandler.cs"
+        },
+        {
+          "hash": "c2ceb462b4fdd74cbcac4867ffc22e322f84ef4d49afc5c3b04bfdca031083a7",
+          "path": "src/LeaseGateLite.Contracts/DaemonAuthTokenLoader.cs"
+        },
+        {
+          "hash": "8cbdd74d378c41cbb4b48c3243024c787821eab4c3ade17b1a25bab72771438f",
           "path": "src/LeaseGateLite.Contracts/Enums.cs"
         },
         {
@@ -227,6 +243,10 @@
           "path": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj"
         },
         {
+          "hash": "a1cc6fb4c30b425f4e03b9e02c7b6a6f2ff4b67189b0c51377b7f868fdccbd9d",
+          "path": "src/LeaseGateLite.Contracts/OwnerOnlyAcl.cs"
+        },
+        {
           "hash": "67a6434d7a30b627e7798bd1a68fc23a56f9b0d4d11c14dc5fa73551a6948c90",
           "path": "src/LeaseGateLite.Contracts/PresetModels.cs"
         },
@@ -235,7 +255,11 @@
           "path": "src/LeaseGateLite.Contracts/ProfileModels.cs"
         },
         {
-          "hash": "2447b16168340c293fdaa7e0379099264e04b3ee931e864974d3d426a24d388c",
+          "hash": "ee62c32d54facba9cd5bfc30e0b0242cdc1e8c4306a6fcb11d67dd8a5f878fe2",
+          "path": "src/LeaseGateLite.Contracts/SensitiveDataRedactor.cs"
+        },
+        {
+          "hash": "d3455df556b2294f1678b40e75a6b246c71a4618c68ec455554d2c7b63f99dd8",
           "path": "src/LeaseGateLite.Contracts/StatusModels.cs"
         },
         {
@@ -262,11 +286,15 @@
       "externals": 0,
       "files": [
         {
-          "hash": "43b57e9877866e3c642f266c8741ff262e36f9e32f45c50da9a62052eff51fa7",
+          "hash": "75bb42d66c3a4ce6a7ca8f95354de4824c4d60361ccec7c79adfeb35ee8931ee",
           "path": "src/LeaseGateLite.Daemon/AutostartManager.cs"
         },
         {
-          "hash": "083c6dfff8ee17ff1f053982c6fd71cab1da11addba00749c05197640df0c060",
+          "hash": "67d25dd13b1b76be05f9ff8b44b56fdbdb5689c9bf87e7bb56d1c8b164e7729c",
+          "path": "src/LeaseGateLite.Daemon/DaemonSecurityMiddleware.cs"
+        },
+        {
+          "hash": "f0d019dc16294780367faf3aa85db81cf26b73b269dc6d08e80ed14e30128188",
           "path": "src/LeaseGateLite.Daemon/DaemonState.cs"
         },
         {
@@ -274,7 +302,7 @@
           "path": "src/LeaseGateLite.Daemon/ISystemMetrics.cs"
         },
         {
-          "hash": "07e540ee4c09f23fdb5f6ce91ec84b7b6ee65518332a561fe9469a0fb8e61bcb",
+          "hash": "27bfa4f6d4d05c9891595ee5214f6b7522115199754f69fb59f70a7ba831a7e3",
           "path": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj"
         },
         {
@@ -282,7 +310,7 @@
           "path": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.http"
         },
         {
-          "hash": "1b7acfd02fcb432af04ebf8d7d1452edb6758d5819da208a1adef6cbcd969bb5",
+          "hash": "90ed23b03a9f4379390c7c0c8769b39bdf65845d199462709e86f5c4a3f5e5b0",
           "path": "src/LeaseGateLite.Daemon/Program.cs"
         },
         {
@@ -290,11 +318,11 @@
           "path": "src/LeaseGateLite.Daemon/Properties/launchSettings.json"
         },
         {
-          "hash": "765fc5e13603051cf0e26626e7edff7f3ad53250deaa0f2b20953d5b4e3ddfc7",
+          "hash": "344c5975372e91f0ed4c8c368035d0e64262c10171433a3d69cb709bbdbc1bcd",
           "path": "src/LeaseGateLite.Daemon/SingleInstanceGuard.cs"
         },
         {
-          "hash": "708cfb48d4e4cfda620cb9608b045629f66e838c7bc815727e064f238fb706fa",
+          "hash": "b351adfe55eac8b01f016e82f37c9dfc78d7f0df66bc5fa5c30f8102da0879d5",
           "path": "src/LeaseGateLite.Daemon/WindowsSystemMetrics.cs"
         },
         {
@@ -302,7 +330,7 @@
           "path": "src/LeaseGateLite.Daemon/appsettings.Development.json"
         },
         {
-          "hash": "2d8bb40059df22089b94c025be8baad5a869b72d4d755d199c872f03bfe6f225",
+          "hash": "52ff9004114c12df030d3f245e0af8993de4e64fdda5471f1dec263d648c4a1a",
           "path": "src/LeaseGateLite.Daemon/appsettings.json"
         },
         {
@@ -329,7 +357,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "b39e8820b490e3a2b9c8f45444f9b9db124f3f8f91e484f1826f1dcc82a4576c",
+          "hash": "db15deb89f17d5086259d826720be69818f4439d39e2c37fbb65fd8e73c2df22",
           "path": "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj"
         },
         {
@@ -337,7 +365,7 @@
           "path": "src/LeaseGateLite.Tray/Program.cs"
         },
         {
-          "hash": "a2e4b896322b2c0b7f7f078e58c8e8548fd73faf27be327e182b97639a3c6aba",
+          "hash": "c5047804e802773f1c29ce2209603258d034eecf09d1c9ba16ec25102e36e613",
           "path": "src/LeaseGateLite.Tray/TrayApplicationContext.cs"
         }
       ],
@@ -404,7 +432,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "e274fed78c3d6bfea90042357a7d0d2423866d42a8bbc36c8110a106b5bd2f22",
+          "hash": "d0cd6278ac8841c76d6867790d22878d4b3ed2a0c9fce7958c7b114a7362337d",
           "path": "README.md"
         },
         {
@@ -436,7 +464,7 @@
           "path": "SCORECARD.md"
         },
         {
-          "hash": "d8bf1c4a29ee6f1d32893f4764dbd77371b5622e6d70690b7b162789f1caf030",
+          "hash": "57f8680d202cdb3071378399bfc173649e6e91c0b35bb27b883a8194531e7498",
           "path": "SECURITY.md"
         },
         {
@@ -444,7 +472,7 @@
           "path": "SHIP_GATE.md"
         },
         {
-          "hash": "d88137942a85c748c4e81f9b7f5f71aa0bf5000388c60e568eb2f0338b18710f",
+          "hash": "7f1d663ce3ce0fc1a13a4f253996c75fe27a9d47636c311d65b0fbe19c5e3641",
           "path": "USABILITY_CHECKLIST.md"
         },
         {
@@ -475,7 +503,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "16e5006c9adf900ed8bd2c02e770fff590384b2e60c942d4b93b5dc95b398487",
+          "hash": "3a38ad6e00ea9502089694cbd75ee53a45525488a425c0340bd0298979865112",
           "path": "scripts/demo-60s-v0.1.0.ps1"
         },
         {
@@ -491,15 +519,15 @@
           "path": "scripts/demo-laptop-mode.ps1"
         },
         {
-          "hash": "3d3cb1cbca3ef72d3aafd55dc9101466037950b8b9c0e8c76d4a4b34a54ad0e8",
+          "hash": "0b9d32778bbcc9b6d570cd5e7c729c50fdf442f8f28067f0c81ab4cd79da4c5e",
           "path": "scripts/install-local.ps1"
         },
         {
-          "hash": "f33100ce8fb4e053c2146f7f8433b1533b1c3eeddb31ba1760132b2dfbb22beb",
+          "hash": "04680763690bfde851030dc73d12eb5a16ccd6b59d90babbed56876730822340",
           "path": "scripts/package-v0.1.0.ps1"
         },
         {
-          "hash": "a9517d722da0897fe8ced41e587028a1c9b6688d4c805ee359d8e32f6b9296b7",
+          "hash": "409f865b94dfd939444e6faea0605115752c7ca3d10f1076ec3b5b6b86805c31",
           "path": "scripts/run-release-gate.ps1"
         }
       ],
@@ -578,11 +606,11 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "14332938d0fcfb8c84e28150c0179f95b793ed967dc59fdc99c0757cce5ad262",
+          "hash": "9c2770afdd8ea9490634647aefd8cb2a25aedf8dd704727ed8c172de2b121d36",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "d1dc6e98bd03651ba3a1af63a3f522528a9dd6d319a8a200ed1aadb6fc01e99e",
+          "hash": "0bdc5963dca60a2ef172ddfd3257a71dd9df644cafac2ed2b3b7148bef62ee16",
           "path": "site/package.json"
         },
         {
@@ -635,7 +663,7 @@
           "path": "site/src/content/docs/handbook/control-panel.md"
         },
         {
-          "hash": "ada02677b7ca2557cb87b31f2c384484448e2ae005b8708eb3e6d7de51e9c744",
+          "hash": "6dd0653a269eb793a1b6f51987d8f0ef09f66886061bae3e58d3aee9dcc68eb5",
           "path": "site/src/content/docs/handbook/daemon-api.md"
         },
         {
@@ -647,7 +675,7 @@
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
-          "hash": "391533713539035d3c92282579d43de0f137067867fdb502d7eaea3c74601d2a",
+          "hash": "a931a1f9ed88fedd73c104076c4841c095db35a56284ca02c060212c21a51cde",
           "importNames": [
             {
               "form": "import",
@@ -752,14 +780,14 @@
         },
         {
           "constantOnly": true,
-          "hash": "20be2264b80559eb5df968e6c125b184cd162f876fd5ec82ea7480b7b7e75574",
+          "hash": "5012008f95cc380aebf2c5505c01c52b7f74a2d69fcf2c1656a36472c47ca842",
           "importNames": [
             {
               "form": "import",
               "line": 1,
               "names": [
                 {
-                  "name": "SiteConfig",
+                  "name": "DefaultSiteConfig",
                   "type": true
                 }
               ],
@@ -781,7 +809,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "51d012e49bcba75b105bdc8aa7a6d1a6733a00ace857b24423c75215ebcff631",
+          "hash": "94d38813dad1b2f04a657d8d14ae94373e84a2efb4d35f5f5ee87a1925da0a76",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -808,15 +836,23 @@
       "externals": 0,
       "files": [
         {
-          "hash": "3f7edd72eac91614fcf49f709dd4e560c74ebef8da68a53a02947e5611cd1869",
+          "hash": "ebb14dbea02f6763b36be311cef218992ffca36c5057e00df24609a7c61dbe81",
+          "path": "tests/LeaseGateLite.Tests/AccessibilityXamlTests.cs"
+        },
+        {
+          "hash": "b091b3dc8aecb55b4a4b61cb51b2eb184c2e2083906ea629bd8dc0773b5fa3b7",
           "path": "tests/LeaseGateLite.Tests/AssemblyInfo.cs"
         },
         {
-          "hash": "27972f5610aa51d1228f33c01b7a4164f68352789d76b2b5946065238edf1d3d",
+          "hash": "9b8d05b8fa96edc6c30972ce548e0f1ef442971676822f8272ad87ba127a1d87",
+          "path": "tests/LeaseGateLite.Tests/DaemonSecurityAndConcurrencyTests.cs"
+        },
+        {
+          "hash": "589e91b103be05c07a1408884020f5393654d616354f6705c524139dfcef7409",
           "path": "tests/LeaseGateLite.Tests/DaemonStateTests.cs"
         },
         {
-          "hash": "1c385f99cd34e99b261b40b5a72eac50652ae91096b73d2f041bf01767eee188",
+          "hash": "8831ccd87700411279b9967eaab8886d8919c1470396001d0333997e832efa4d",
           "path": "tests/LeaseGateLite.Tests/Fuzz/DaemonPropertyFuzzTests.cs"
         },
         {
@@ -824,7 +860,7 @@
           "path": "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj"
         },
         {
-          "hash": "4d9eb3faf9fd1bcfc481417d8cd8af5880f4a500b8c6f96ed39cf60eb52b92d7",
+          "hash": "b46bce6b91e4654b5b7108420cc95d069c42d816c5b81b9ee5b26e090577ff6e",
           "path": "tests/LeaseGateLite.Tests/packages.lock.json"
         }
       ],
@@ -846,6 +882,48 @@
     {
       "checksCount": 0,
       "commands": [
+        {
+          "dir": "",
+          "job": "site-changes",
+          "programs": [
+            "echo",
+            "git",
+            "grep"
+          ],
+          "step": "Check site paths"
+        },
+        {
+          "dir": "site",
+          "job": "site-check",
+          "programs": [
+            "npm"
+          ],
+          "step": "Install site dependencies"
+        },
+        {
+          "dir": "site",
+          "job": "site-check",
+          "programs": [
+            "npm"
+          ],
+          "step": "Dependency audit (site)"
+        },
+        {
+          "dir": "site",
+          "job": "site-check",
+          "programs": [
+            "npm"
+          ],
+          "step": "Type check site"
+        },
+        {
+          "dir": "site",
+          "job": "site-check",
+          "programs": [
+            "npm"
+          ],
+          "step": "Build site"
+        },
         {
           "dir": "",
           "job": "build-and-test",
@@ -882,14 +960,94 @@
           "dir": "",
           "job": "build-and-test",
           "programs": [
-            "dotnet"
+            "./scripts/check-nuget-vulnerabilities.ps1"
           ],
           "step": "Vulnerable packages"
+        },
+        {
+          "dir": "",
+          "job": "desktop-maui-build",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Install MAUI Windows workload"
+        },
+        {
+          "dir": "",
+          "job": "desktop-maui-build",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Restore MAUI App"
+        },
+        {
+          "dir": "",
+          "job": "desktop-maui-build",
+          "programs": [
+            "dotnet"
+          ],
+          "step": "Build MAUI App"
+        },
+        {
+          "dir": "",
+          "job": "desktop-maui-build",
+          "programs": [
+            "./scripts/check-nuget-vulnerabilities.ps1"
+          ],
+          "step": "Vulnerable packages (MAUI App)"
         }
+      ],
+      "conditional": [
+        "site-check"
       ],
       "elsewhere": [],
       "file": ".github/workflows/ci.yml",
       "jobs": [
+        {
+          "basis": "declared",
+          "name": "site-changes",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        },
+        {
+          "basis": "declared",
+          "name": "site-check",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ],
+          "setup": [
+            {
+              "ranges": [
+                {
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
+                }
+              ],
+              "step": "1",
+              "uses": "actions/setup-node",
+              "version": "22"
+            }
+          ]
+        },
         {
           "basis": "declared",
           "name": "build-and-test",
@@ -917,6 +1075,21 @@
               "version": "22"
             }
           ]
+        },
+        {
+          "basis": "declared",
+          "name": "desktop-maui-build",
+          "runsOn": [
+            {
+              "labels": [
+                "windows-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "os": "win32"
+              }
+            }
+          ]
         }
       ],
       "landings": [],
@@ -937,6 +1110,21 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "LeaseGateLite.App",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "LeaseGateLite.Tray",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "site",
+          "depth": 0,
+          "files": 5
+        },
+        {
           "boundary": "tests",
           "depth": 0,
           "files": 1
@@ -945,6 +1133,35 @@
       "readers": [],
       "runs": [
         {
+          "job": "site-check",
+          "matched": true,
+          "path": "site/astro.config.mjs",
+          "runKind": "executes",
+          "via": "astro build"
+        },
+        {
+          "directory": true,
+          "job": "site-check",
+          "matched": true,
+          "path": "site/src/",
+          "runKind": "executes",
+          "via": "astro build"
+        },
+        {
+          "built": true,
+          "job": "desktop-maui-build",
+          "path": "src/LeaseGateLite.App/LeaseGateLite.App.csproj",
+          "runKind": "executes"
+        },
+        {
+          "built": true,
+          "job": "build-and-test",
+          "matched": true,
+          "path": "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj",
+          "runKind": "executes",
+          "via": "dotnet build"
+        },
+        {
           "job": "build-and-test",
           "matched": true,
           "path": "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj",
@@ -952,7 +1169,7 @@
           "via": "dotnet build"
         }
       ],
-      "runsCount": 1,
+      "runsCount": 5,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -987,11 +1204,12 @@
           "event": "push",
           "paths": [
             "*.slnx",
+            ".editorconfig",
             ".github/workflows/**",
+            "Directory.Build.props",
             "atlas/**",
-            "site/astro.config.mjs",
-            "site/package-lock.json",
-            "site/package.json",
+            "scripts/**",
+            "site/**",
             "src/**",
             "tests/**"
           ]
@@ -1018,6 +1236,14 @@
             "npm"
           ],
           "step": "Install site dependencies"
+        },
+        {
+          "dir": "site",
+          "job": "build",
+          "programs": [
+            "npm"
+          ],
+          "step": "Type check site"
         },
         {
           "dir": "site",
@@ -1223,8 +1449,8 @@
   "edges": [],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "c6229f8a79a1813025d5fd3af11e7e2102beb1dc",
-    "tracked": 115
+    "commit": "150a6ba885f35145f1dbef4a6655e92329889b6a",
+    "tracked": 124
   },
   "landings": [
     {
@@ -1393,7 +1619,7 @@
       "path": "site/package.json",
       "private": true,
       "role": "installed",
-      "roleFrom": "door Deploy site to GitHub Pages, job build, step Install site dependencies: npm ci in site",
+      "roleFrom": "door CI, job site-check, step Install site dependencies: npm ci in site",
       "version": "0.0.1"
     }
   ],
@@ -1415,8 +1641,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.2.0",
-      "version": "2.2.0",
+      "range": "^2.4.2",
+      "version": "2.4.3",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -1448,12 +1674,32 @@
       "range": "^4.2.0",
       "version": "4.3.3",
       "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@astrojs/check",
+      "purl": "pkg:npm/%40astrojs/check",
+      "range": "^0.9.12",
+      "version": "0.9.12",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "typescript",
+      "purl": "pkg:npm/typescript",
+      "range": "^5.8.3",
+      "version": "5.9.3",
+      "versionFrom": "site/package-lock.json"
     }
   ],
   "packageFacts": 1,
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 5,
+  "testFiles": 7,
   "unassigned": []
 }

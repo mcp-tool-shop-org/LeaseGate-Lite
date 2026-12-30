@@ -35,7 +35,8 @@ public sealed class DaemonApiClient
 
     public async Task<ConfigApplyResponse?> ResetConfigAsync(bool apply, CancellationToken cancellationToken)
     {
-        var response = await _httpClient.PostAsync($"/config/reset?apply={apply.ToString().ToLowerInvariant()}", null, cancellationToken);
+        var applyValue = apply ? "true" : "false";
+        var response = await _httpClient.PostAsync($"/config/reset?apply={applyValue}", null, cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<ConfigApplyResponse>(cancellationToken);
     }
@@ -71,14 +72,18 @@ public sealed class DaemonApiClient
 
     public async Task<DiagnosticsExportResponse?> ExportDiagnosticsAsync(bool includePaths, bool includeVerbose, CancellationToken cancellationToken)
     {
-        var response = await _httpClient.PostAsync($"/diagnostics/export?includePaths={includePaths.ToString().ToLowerInvariant()}&includeVerbose={includeVerbose.ToString().ToLowerInvariant()}", null, cancellationToken);
+        var pathsValue = includePaths ? "true" : "false";
+        var verboseValue = includeVerbose ? "true" : "false";
+        var response = await _httpClient.PostAsync($"/diagnostics/export?includePaths={pathsValue}&includeVerbose={verboseValue}", null, cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<DiagnosticsExportResponse>(cancellationToken);
     }
 
     public async Task<DiagnosticsPreviewResponse?> GetDiagnosticsPreviewAsync(bool includePaths, bool includeVerbose, CancellationToken cancellationToken)
     {
-        return await _httpClient.GetFromJsonAsync<DiagnosticsPreviewResponse>($"/diagnostics/preview?includePaths={includePaths.ToString().ToLowerInvariant()}&includeVerbose={includeVerbose.ToString().ToLowerInvariant()}", cancellationToken);
+        var pathsValue = includePaths ? "true" : "false";
+        var verboseValue = includeVerbose ? "true" : "false";
+        return await _httpClient.GetFromJsonAsync<DiagnosticsPreviewResponse>($"/diagnostics/preview?includePaths={pathsValue}&includeVerbose={verboseValue}", cancellationToken);
     }
 
     public async Task<EventTailResponse?> GetEventsAsync(int n, CancellationToken cancellationToken)

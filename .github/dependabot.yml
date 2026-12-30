@@ -4,14 +4,25 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
     commit-message:
       prefix: "deps"
     groups:
-      all-nuget:
+      nuget-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+        patterns:
+          - "*"
+      nuget-major:
+        applies-to: version-updates
+        update-types: ["major"]
+        patterns:
+          - "*"
+      nuget-security:
         applies-to: security-updates
+        update-types: ["minor", "patch"]
         patterns:
           - "*"
 
@@ -19,46 +30,53 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
       - "ci"
     commit-message:
       prefix: "ci"
     groups:
-      all-actions:
+      actions-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+        patterns:
+          - "*"
+      actions-major:
+        applies-to: version-updates
+        update-types: ["major"]
+        patterns:
+          - "*"
+      actions-security:
         applies-to: security-updates
         patterns:
           - "*"
 
-  # npm / site: SECURITY updates only. `open-pull-requests-limit: 0` switches OFF
-  # version updates for this ecosystem, so this adds no routine PR volume -- it
-  # exists purely to GROUP the security PRs GitHub opens regardless of config.
-  #
-  # Security updates fire even with no matching `updates:` entry, and a `groups:`
-  # block only applies to VERSION updates unless it sets `applies-to:
-  # security-updates`. Ungrouped, every advisory against the shared
-  # site/package-lock.json opens its own PR; those PRs all rewrite that one
-  # lockfile, so they conflict with each other and every merge forces the rest to
-  # rebase. Coupled peers (vite + @astrojs/starlight + @tailwindcss/vite) have to move together or the
-  # `npm ci` in pages.yml resolves an inconsistent tree. Grouping clears them in
-  # a single PR.
+  # Keep major framework upgrades (e.g., Astro/Starlight majors) isolated from
+  # safe minor/patch security updates so coupled peers update cleanly in one PR
+  # without stranding transitive vulnerability patches behind breaking upgrades.
   - package-ecosystem: "npm"
     directory: "/site"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
     commit-message:
       prefix: "deps"
     groups:
+      site-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+        patterns:
+          - "*"
+      site-major:
+        applies-to: version-updates
+        update-types: ["major"]
+        patterns:
+          - "*"
       site-security:
         applies-to: security-updates
-        # Majors stay OUT of the group. Grouping a major with safe patches makes
-        # the whole PR unmergeable until someone takes the framework upgrade --
-        # measured here 2026-09-17, when astro 5->7 stranded postcss-selector-parser,
-        # svgo, js-yaml and smol-toml at their vulnerable versions on main.
         update-types: ["minor", "patch"]
         patterns:
           - "*"

@@ -5,17 +5,23 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
+    "check": "astro check",
     "build": "astro build",
     "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.1",
-    "@mcptoolshop/site-theme": "^2.4.1",
+    "@mcptoolshop/site-theme": "^2.4.2",
     "@tailwindcss/vite": "^4.2.0",
     "astro": "^7.4.14",
     "tailwindcss": "^4.2.0"
   },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^5.8.3"
+  },
   "overrides": {
+    "@astrojs/astro2tsx": "0.1.5",
     "domutils": ">=4.1.0",
     "css-what": ">=8.1.0",
     "postcss-selector-parser": ">=7.1.8"

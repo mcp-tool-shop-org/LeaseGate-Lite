@@ -164,7 +164,7 @@
       "leasegatelite.daemon": {
         "type": "Project",
         "dependencies": {
-          "LeaseGateLite.Contracts": "[1.0.0, )",
+          "LeaseGateLite.Contracts": "[1.0.1, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
           "System.Diagnostics.PerformanceCounter": "[11.0.0, )"
         }
