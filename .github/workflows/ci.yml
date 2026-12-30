@@ -187,7 +187,7 @@ jobs:
 
       - name: Restore MAUI App
         shell: pwsh
-        run: dotnet restore src/LeaseGateLite.App/LeaseGateLite.App.csproj --locked-mode
+        run: dotnet restore src/LeaseGateLite.App/LeaseGateLite.App.csproj -p:Configuration=Release --locked-mode
 
       - name: Build MAUI App
         shell: pwsh
