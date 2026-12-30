@@ -191,7 +191,7 @@ jobs:
 
       - name: Build MAUI App
         shell: pwsh
-        run: dotnet build src/LeaseGateLite.App/LeaseGateLite.App.csproj --no-restore --configuration Release -warnaserror
+        run: dotnet build src/LeaseGateLite.App/LeaseGateLite.App.csproj --no-restore --configuration Release -p:SelfContained=false -warnaserror
 
       - name: Vulnerable packages (MAUI App)
         shell: pwsh
