@@ -1,21 +1,32 @@
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 
 namespace LeaseGateLite.Contracts;
 
 /// <summary>
-/// Applies owner-only Windows NTFS ACLs (disabling inheritance and granting FullControl
-/// solely to the current Windows user SID). No-op on non-Windows platforms.
+/// Applies owner-only permissions across platforms: Windows NTFS ACLs (disabling inheritance and
+/// granting FullControl solely to the current user SID) and POSIX <c>0700</c>/<c>0600</c> modes on Unix.
 /// </summary>
 public static class OwnerOnlyAcl
 {
+    private const UnixFileMode OwnerOnlyDirectoryMode =
+        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
+    private const UnixFileMode OwnerOnlyFileMode =
+        UnixFileMode.UserRead | UnixFileMode.UserWrite;
+
     public static void EnsureOwnerOnlyDirectory(string directoryPath)
     {
         Directory.CreateDirectory(directoryPath);
         if (OperatingSystem.IsWindows())
         {
             ApplyWindowsDirectoryAcl(directoryPath);
+        }
+        else
+        {
+            TryApplyUnixMode(directoryPath, OwnerOnlyDirectoryMode);
         }
     }
 
@@ -25,6 +36,10 @@ public static class OwnerOnlyAcl
         {
             ApplyWindowsFileAcl(filePath);
         }
+        else
+        {
+            TryApplyUnixMode(filePath, OwnerOnlyFileMode);
+        }
     }
 
     public static void WriteOwnerOnlyFile(string filePath, string content)
@@ -32,7 +47,7 @@ public static class OwnerOnlyAcl
         var directory = Path.GetDirectoryName(filePath);
         if (!string.IsNullOrWhiteSpace(directory))
         {
-            Directory.CreateDirectory(directory);
+            EnsureOwnerOnlyDirectory(directory);
         }
 
         var tempPath = Path.Combine(
@@ -41,18 +56,24 @@ public static class OwnerOnlyAcl
 
         try
         {
-            File.WriteAllText(tempPath, content);
+            var bytes = Encoding.UTF8.GetBytes(content);
             if (OperatingSystem.IsWindows())
             {
+                // Create empty temp file and restrict its ACL before writing secret content.
+                using (new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                }
+
                 ApplyWindowsFileAcl(tempPath);
+                File.WriteAllBytes(tempPath, bytes);
             }
-
-            File.Move(tempPath, filePath, overwrite: true);
-
-            if (OperatingSystem.IsWindows())
+            else
             {
-                ApplyWindowsFileAcl(filePath);
+                WriteUnixOwnerOnlyTempFile(tempPath, bytes);
             }
+
+            MoveFileWithRetry(tempPath, filePath);
+            ApplyOwnerOnlyFileAcl(filePath);
         }
         catch
         {
@@ -70,6 +91,52 @@ public static class OwnerOnlyAcl
 
             throw;
         }
+    }
+
+    private static void MoveFileWithRetry(string sourcePath, string destinationPath)
+    {
+        const int maxAttempts = 6;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(sourcePath, destinationPath, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts && ex is UnauthorizedAccessException or IOException)
+            {
+                Thread.Sleep(attempt * 20);
+            }
+        }
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private static void TryApplyUnixMode(string path, UnixFileMode mode)
+    {
+        try
+        {
+            File.SetUnixFileMode(path, mode);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            // Non-POSIX filesystem fallback
+        }
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private static void WriteUnixOwnerOnlyTempFile(string tempPath, byte[] bytes)
+    {
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            UnixCreateMode = OwnerOnlyFileMode
+        };
+
+        using var stream = new FileStream(tempPath, options);
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Flush(flushToDisk: true);
     }
 
     [SupportedOSPlatform("windows")]

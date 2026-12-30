@@ -5,6 +5,7 @@ namespace LeaseGateLite.Daemon;
 public sealed class SingleInstanceGuard : IDisposable
 {
     private readonly Mutex _mutex;
+    private int _disposed;
 
     public bool Acquired { get; }
 
@@ -16,9 +17,21 @@ public sealed class SingleInstanceGuard : IDisposable
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         if (Acquired)
         {
-            _mutex.ReleaseMutex();
+            try
+            {
+                _mutex.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // Mutex was acquired on another thread or already released
+            }
         }
 
         _mutex.Dispose();

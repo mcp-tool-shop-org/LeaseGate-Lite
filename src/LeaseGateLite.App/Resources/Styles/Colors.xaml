@@ -45,6 +45,8 @@
     <Color x:Key="SwitchOnThumbLight">#FFFFFF</Color>
     <Color x:Key="SwitchOnTrackDark">#AC99EA</Color>
     <Color x:Key="SwitchOnThumbDark">#1F1F1F</Color>
+    <Color x:Key="SwitchOffThumbLight">#6E6E6E</Color>
+    <Color x:Key="SwitchOffThumbDark">#ACACAC</Color>
     <Color x:Key="PlaceholderLight">#6E6E6E</Color>
     <Color x:Key="PlaceholderDark">#A3A3A3</Color>
 

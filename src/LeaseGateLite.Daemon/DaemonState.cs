@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -12,6 +14,7 @@ public sealed partial class DaemonState : IDisposable
     private const long MaxEventLogBytes = 5 * 1024 * 1024; // 5 MB
     private const int EventLogChannelCapacity = 4096;
     private const int EventWriterBatchSize = 64;
+    private const int MaxRetryEventBufferLines = 1000;
     internal const int MaxEventStreamTimeoutMs = 3500;
     internal const int DefaultEventStreamTimeoutMs = 3000;
 
@@ -71,6 +74,9 @@ public sealed partial class DaemonState : IDisposable
     private bool _notificationsEnabled;
     private bool _hostStopping;
     private bool _disposed;
+    private long _eventLogWriteErrors;
+
+    internal long EventLogWriteErrorCount => Interlocked.Read(ref _eventLogWriteErrors);
 
     public DaemonState(ISystemMetrics? systemMetrics = null)
         : this(systemMetrics, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite"))
@@ -80,7 +86,9 @@ public sealed partial class DaemonState : IDisposable
     internal DaemonState(ISystemMetrics? systemMetrics, string runtimeDirectory)
     {
         _ownsSystemMetrics = systemMetrics is null;
-        _systemMetrics = systemMetrics ?? new WindowsSystemMetrics();
+        _systemMetrics = systemMetrics ?? (OperatingSystem.IsWindows()
+            ? new WindowsSystemMetrics()
+            : new UnsupportedPlatformSystemMetrics());
         _runtimeDirectory = string.IsNullOrWhiteSpace(runtimeDirectory)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeaseGateLite")
             : runtimeDirectory;
@@ -90,8 +98,8 @@ public sealed partial class DaemonState : IDisposable
         _eventLogRotatedPath = Path.Combine(_runtimeDirectory, "leasegatelite-events.1.jsonl");
         _notificationsPath = Path.Combine(_runtimeDirectory, "leasegatelite.notifications.json");
 
-        Directory.CreateDirectory(_runtimeDirectory);
-        Directory.CreateDirectory(_diagnosticsDirectory);
+        EnsureDirectoryBestEffort(_runtimeDirectory);
+        EnsureDirectoryBestEffort(_diagnosticsDirectory);
 
         _eventLogChannel = Channel.CreateBounded<string>(new BoundedChannelOptions(EventLogChannelCapacity)
         {
@@ -642,6 +650,18 @@ public sealed partial class DaemonState : IDisposable
 
         statusSnapshot.DegradedReason = RedactSensitiveText(statusSnapshot.DegradedReason, includePaths);
 
+        var redactedProfiles = profileSnapshot.Select(profile => new AppProfileOverride
+        {
+            ClientAppId = RedactSensitiveText(profile.ClientAppId, includePaths),
+            PresetName = RedactSensitiveText(profile.PresetName, includePaths),
+            MaxConcurrency = profile.MaxConcurrency,
+            BackgroundCap = profile.BackgroundCap,
+            MaxOutputTokensClamp = profile.MaxOutputTokensClamp,
+            MaxPromptTokensClamp = profile.MaxPromptTokensClamp,
+            RequestsPerMinute = profile.RequestsPerMinute,
+            TokensPerMinute = profile.TokensPerMinute
+        }).ToList();
+
         var redactedEvents = eventSnapshot.Select(e => new EventEntry
         {
             Id = e.Id,
@@ -652,7 +672,7 @@ public sealed partial class DaemonState : IDisposable
             Detail = RedactSensitiveText(e.Detail, includePaths)
         }).ToList();
 
-        var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss");
+        var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
         var bundleDirectory = Path.Combine(_diagnosticsDirectory, $"leasegatelite-support-{timestamp}-{uniqueSuffix}");
         var outputPath = Path.Combine(_diagnosticsDirectory, $"leasegatelite-support-{timestamp}.zip");
@@ -664,7 +684,7 @@ public sealed partial class DaemonState : IDisposable
             generatedAtUtc = DateTimeOffset.UtcNow,
             status = statusSnapshot,
             config = configSnapshot,
-            profiles = profileSnapshot,
+            profiles = redactedProfiles,
             events = redactedEvents,
             statusSamples = sampleSnapshot,
             environment = new
@@ -684,8 +704,8 @@ public sealed partial class DaemonState : IDisposable
 
         var json = JsonSerializer.Serialize(payload, IndentedJsonOptions);
 
-        Directory.CreateDirectory(_diagnosticsDirectory);
-        Directory.CreateDirectory(bundleDirectory);
+        EnsureDirectoryBestEffort(_diagnosticsDirectory);
+        EnsureDirectoryBestEffort(bundleDirectory);
 
         try
         {
@@ -693,6 +713,7 @@ public sealed partial class DaemonState : IDisposable
 
             ZipFile.CreateFromDirectory(bundleDirectory, tempZipPath);
             File.Move(tempZipPath, outputPath, overwrite: true);
+            ApplyFileAclBestEffort(outputPath);
         }
         finally
         {
@@ -722,10 +743,11 @@ public sealed partial class DaemonState : IDisposable
         }
 
         var bytes = new FileInfo(outputPath).Length;
+        var eventDetail = includePaths ? outputPath : Path.GetFileName(outputPath);
 
         lock (_lock)
         {
-            AddEvent(EventCategory.Diagnostics, "info", "support bundle exported", outputPath);
+            AddEvent(EventCategory.Diagnostics, "info", "support bundle exported", eventDetail);
         }
 
         return new DiagnosticsExportResponse
@@ -1240,7 +1262,7 @@ public sealed partial class DaemonState : IDisposable
         return HeatState.Calm;
     }
 
-    private List<ValidationError> ValidateConfig(LiteConfig incoming)
+    internal static List<ValidationError> ValidateConfig(LiteConfig incoming)
     {
         var errors = new List<ValidationError>();
 
@@ -1331,9 +1353,10 @@ public sealed partial class DaemonState : IDisposable
                 latest = Clone(_config);
             }
 
-            Directory.CreateDirectory(_runtimeDirectory);
+            EnsureDirectoryBestEffort(_runtimeDirectory);
             var json = JsonSerializer.Serialize(latest, IndentedJsonOptions);
             WriteFileAtomically(_configPath, json);
+            ApplyFileAclBestEffort(_configPath);
         }
         finally
         {
@@ -1351,10 +1374,29 @@ public sealed partial class DaemonState : IDisposable
         try
         {
             var json = File.ReadAllText(_configPath);
-            return JsonSerializer.Deserialize<LiteConfig>(json);
+            var loaded = JsonSerializer.Deserialize<LiteConfig>(json);
+            if (loaded is null)
+            {
+                QuarantineCorruptFile(_configPath);
+                AddEvent(EventCategory.Config, "warn", "invalid configuration quarantined; using defaults", "deserialized config was null");
+                return null;
+            }
+
+            var validationErrors = ValidateConfig(loaded);
+            if (validationErrors.Count > 0)
+            {
+                QuarantineCorruptFile(_configPath);
+                var first = validationErrors[0];
+                AddEvent(EventCategory.Config, "warn", "invalid configuration quarantined; using defaults", $"{first.Field}: {first.Message}");
+                return null;
+            }
+
+            return loaded;
         }
-        catch
+        catch (Exception ex)
         {
+            QuarantineCorruptFile(_configPath);
+            AddEvent(EventCategory.Config, "warn", "corrupt configuration quarantined; using defaults", ex.Message);
             return null;
         }
     }
@@ -1370,10 +1412,19 @@ public sealed partial class DaemonState : IDisposable
         {
             var json = File.ReadAllText(_notificationsPath);
             var payload = JsonSerializer.Deserialize<NotificationsSettingsResponse>(json);
-            return payload?.Enabled == true;
+            if (payload is null)
+            {
+                QuarantineCorruptFile(_notificationsPath);
+                AddEvent(EventCategory.Diagnostics, "warn", "corrupt notifications file quarantined; defaulting to disabled", "deserialized payload was null");
+                return false;
+            }
+
+            return payload.Enabled;
         }
-        catch
+        catch (Exception ex)
         {
+            QuarantineCorruptFile(_notificationsPath);
+            AddEvent(EventCategory.Diagnostics, "warn", "corrupt notifications file quarantined; defaulting to disabled", ex.Message);
             return false;
         }
     }
@@ -1389,17 +1440,62 @@ public sealed partial class DaemonState : IDisposable
                 enabled = _notificationsEnabled;
             }
 
-            Directory.CreateDirectory(_runtimeDirectory);
+            EnsureDirectoryBestEffort(_runtimeDirectory);
             var json = JsonSerializer.Serialize(new NotificationsSettingsResponse
             {
                 Enabled = enabled,
                 Message = enabled ? "notifications enabled" : "notifications disabled"
             }, IndentedJsonOptions);
             WriteFileAtomically(_notificationsPath, json);
+            ApplyFileAclBestEffort(_notificationsPath);
         }
         finally
         {
             _notificationsWriteLock.Release();
+        }
+    }
+
+    private static void QuarantineCorruptFile(string sourcePath)
+    {
+        try
+        {
+            if (!File.Exists(sourcePath))
+            {
+                return;
+            }
+
+            var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var backupPath = $"{sourcePath}.corrupt.{timestamp}.{Guid.NewGuid().ToString("N")[..6]}.bak";
+            File.Copy(sourcePath, backupPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Failed to quarantine corrupt file '{sourcePath}': {ex.Message}");
+        }
+    }
+
+    private static void EnsureDirectoryBestEffort(string directoryPath)
+    {
+        try
+        {
+            OwnerOnlyAcl.EnsureOwnerOnlyDirectory(directoryPath);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"OwnerOnlyAcl directory fallback for '{directoryPath}': {ex.Message}");
+            Directory.CreateDirectory(directoryPath);
+        }
+    }
+
+    private static void ApplyFileAclBestEffort(string filePath)
+    {
+        try
+        {
+            OwnerOnlyAcl.ApplyOwnerOnlyFileAcl(filePath);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"OwnerOnlyAcl file fallback for '{filePath}': {ex.Message}");
         }
     }
 
@@ -1413,7 +1509,7 @@ public sealed partial class DaemonState : IDisposable
         try
         {
             File.WriteAllText(tempPath, content);
-            File.Move(tempPath, targetPath, overwrite: true);
+            MoveFileWithRetry(tempPath, targetPath);
         }
         catch
         {
@@ -1430,6 +1526,24 @@ public sealed partial class DaemonState : IDisposable
             }
 
             throw;
+        }
+    }
+
+    private static void MoveFileWithRetry(string sourcePath, string destinationPath)
+    {
+        const int maxAttempts = 6;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(sourcePath, destinationPath, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts && ex is UnauthorizedAccessException or IOException)
+            {
+                // Transient Windows AV / indexer handle on temp or target file during atomic replace.
+                Thread.Sleep(attempt * 20);
+            }
         }
     }
 
@@ -1575,7 +1689,16 @@ public sealed partial class DaemonState : IDisposable
             _events.RemoveRange(0, _events.Count - 2000);
         }
 
-        _eventLogChannel.Writer.TryWrite(JsonSerializer.Serialize(entry));
+        var persistedEntry = new EventEntry
+        {
+            Id = entry.Id,
+            TimestampUtc = entry.TimestampUtc,
+            Category = entry.Category,
+            Level = entry.Level,
+            Message = RedactSensitiveText(entry.Message, includePaths: false),
+            Detail = RedactSensitiveText(entry.Detail, includePaths: false)
+        };
+        _eventLogChannel.Writer.TryWrite(JsonSerializer.Serialize(persistedEntry));
 
         var previousSignal = _eventSignal;
         _eventSignal = CreateEventSignal();
@@ -1584,39 +1707,49 @@ public sealed partial class DaemonState : IDisposable
 
     private async Task RunEventLogWriterAsync()
     {
-        var batch = new List<string>(EventWriterBatchSize);
+        var pendingLines = new List<string>(EventWriterBatchSize);
 
         try
         {
             while (await _eventLogChannel.Reader.WaitToReadAsync().ConfigureAwait(false))
             {
-                batch.Clear();
-                while (batch.Count < EventWriterBatchSize && _eventLogChannel.Reader.TryRead(out var line))
+                var readCount = 0;
+                while (readCount < EventWriterBatchSize && _eventLogChannel.Reader.TryRead(out var line))
                 {
-                    batch.Add(line);
+                    pendingLines.Add(line);
+                    readCount++;
                 }
 
-                if (batch.Count == 0)
+                if (pendingLines.Count > MaxRetryEventBufferLines)
+                {
+                    pendingLines.RemoveRange(0, pendingLines.Count - MaxRetryEventBufferLines);
+                }
+
+                if (pendingLines.Count == 0)
                 {
                     continue;
                 }
 
                 try
                 {
-                    Directory.CreateDirectory(_runtimeDirectory);
-                    var payload = string.Join(Environment.NewLine, batch) + Environment.NewLine;
+                    EnsureDirectoryBestEffort(_runtimeDirectory);
+                    var payload = string.Join(Environment.NewLine, pendingLines) + Environment.NewLine;
                     File.AppendAllText(_eventLogPath, payload);
+                    ApplyFileAclBestEffort(_eventLogPath);
+                    pendingLines.Clear();
                     RotateEventLogIfNeeded();
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Swallow I/O errors — event log is best-effort
+                    Interlocked.Increment(ref _eventLogWriteErrors);
+                    Debug.WriteLine($"Event log write failed ({pendingLines.Count} pending lines retained): {ex.Message}");
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Background writer exits cleanly on channel completion
+            Interlocked.Increment(ref _eventLogWriteErrors);
+            Debug.WriteLine($"Event log writer exited with error: {ex.Message}");
         }
     }
 
@@ -1630,16 +1763,13 @@ public sealed partial class DaemonState : IDisposable
                 return;
             }
 
-            if (File.Exists(_eventLogRotatedPath))
-            {
-                File.Delete(_eventLogRotatedPath);
-            }
-
-            File.Move(_eventLogPath, _eventLogRotatedPath);
+            File.Move(_eventLogPath, _eventLogRotatedPath, overwrite: true);
+            ApplyFileAclBestEffort(_eventLogRotatedPath);
         }
-        catch
+        catch (Exception ex)
         {
-            // Rotation is best-effort
+            Interlocked.Increment(ref _eventLogWriteErrors);
+            Debug.WriteLine($"Event log rotation failed: {ex.Message}");
         }
     }
 
@@ -1649,7 +1779,7 @@ public sealed partial class DaemonState : IDisposable
         {
             Connected = true,
             DaemonRunning = _running,
-            DaemonVersion = "1.0.1",
+            DaemonVersion = DaemonVersionInfo.Current,
             Uptime = _running ? DateTimeOffset.UtcNow - _startedAtUtc : TimeSpan.Zero,
             Endpoint = "http://localhost:5177",
             ConfigFilePath = _configPath,

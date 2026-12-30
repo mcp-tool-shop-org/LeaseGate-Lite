@@ -1,9 +1,11 @@
-﻿using System.Text.Json;
+﻿using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
 using LeaseGateLite.Contracts;
 
 namespace LeaseGateLite.App;
 
-public partial class MainPage : ContentPage
+public sealed partial class MainPage : ContentPage, IDisposable
 {
 	private const string CustomPresetKey = "leasegatelite.custom.preset";
 	private const string FirstRunCompletedKey = "leasegatelite.firstRun.completed";
@@ -12,6 +14,7 @@ public partial class MainPage : ContentPage
 	private readonly DaemonApiClient _daemonApiClient;
 	private readonly IAccessibilityAnnouncer _announcer;
 	private readonly Dictionary<string, Border> _sectionCards;
+	private readonly SingleFlightPoller _statusPoller;
 	private StatusSnapshot? _latestStatus;
 	private LiteConfig _currentConfig = new();
 	private LiteConfig _draftConfig = new();
@@ -27,7 +30,9 @@ public partial class MainPage : ContentPage
 	private long _lastEventId;
 	private CancellationTokenSource? _eventStreamCts;
 	private CancellationTokenSource? _toastDismissCts;
-	private bool _pollTimerStarted;
+	private bool _loadedInitialized;
+	private int _disposed;
+	private View? _applyToastReturnFocusTarget;
 	private string? _lastConnectionAnnouncement;
 	private string? _lastHeatAnnouncement;
 	private string? _lastClampAnnouncement;
@@ -38,6 +43,12 @@ public partial class MainPage : ContentPage
 	private string _firstRunGoal = "Balanced";
 	private bool _firstRunKeepUiResponsive = true;
 	private bool _firstRunStartOnLogin;
+
+	private void SetStatusAndAnnounce(Label label, string message)
+	{
+		label.Text = message;
+		_announcer.Announce(message);
+	}
 
 	private void AnnounceIfChanged(ref string? lastValue, string message)
 	{
@@ -91,6 +102,12 @@ public partial class MainPage : ContentPage
 		StatusHeatLabel.Text = "Disconnected";
 		StatusDot.Color = GetThemeColor("StatusDisconnectedLight", "StatusDisconnectedDark", "#6E6E6E", "#B0B0B0");
 		SemanticProperties.SetDescription(StatusDot, "Daemon status: Disconnected");
+		if (_latestStatus is null)
+		{
+			ApplyDecisionRow(Decision1Label, Decision1Button, default);
+			ApplyDecisionRow(Decision2Label, Decision2Button, default);
+			ApplyDecisionRow(Decision3Label, Decision3Button, default);
+		}
 		AnnounceIfChanged(ref _lastConnectionAnnouncement, $"{connectionLabel}. {detailText}");
 	}
 
@@ -170,6 +187,10 @@ public partial class MainPage : ContentPage
 		InitializeComponent();
 		_daemonApiClient = daemonApiClient;
 		_announcer = announcer ?? new MauiAccessibilityAnnouncer();
+		_statusPoller = new SingleFlightPoller(
+			PollStatusOnceAsync,
+			SingleFlightPoller.DefaultBaseInterval,
+			SingleFlightPoller.DefaultMaxBackoffInterval);
 		_sectionCards = new Dictionary<string, Border>(StringComparer.OrdinalIgnoreCase)
 		{
 			["Service"] = CardService,
@@ -185,20 +206,50 @@ public partial class MainPage : ContentPage
 		};
 
 		Loaded += OnLoaded;
+		Unloaded += OnUnloaded;
 		SizeChanged += OnSizeChanged;
+	}
+
+	public void Dispose()
+	{
+		if (Interlocked.Exchange(ref _disposed, 1) != 0)
+		{
+			return;
+		}
+
+		StopEventStreamLoop();
+		CancelToastDismissTimer();
+		_statusPoller.Dispose();
 	}
 
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
+		if (Volatile.Read(ref _disposed) != 0)
+		{
+			return;
+		}
+
 		StartEventStreamLoop();
+		if (_loadedInitialized)
+		{
+			_statusPoller.Start();
+		}
 	}
 
 	protected override void OnDisappearing()
 	{
+		_statusPoller.Stop();
 		StopEventStreamLoop();
 		CancelToastDismissTimer();
 		base.OnDisappearing();
+	}
+
+	private void OnUnloaded(object? sender, EventArgs e)
+	{
+		_statusPoller.Stop();
+		StopEventStreamLoop();
+		CancelToastDismissTimer();
 	}
 
 	private void StartEventStreamLoop()
@@ -262,23 +313,19 @@ public partial class MainPage : ContentPage
 
 	private async void OnLoaded(object? sender, EventArgs e)
 	{
+		if (_loadedInitialized || Volatile.Read(ref _disposed) != 0)
+		{
+			return;
+		}
+
+		_loadedInitialized = true;
 		try
 		{
 			ModePicker.SelectedIndex = 1;
 			OnSizeChanged(sender, e);
 			await RefreshAllAsync();
 			InitializeFirstRunState();
-
-			if (!_pollTimerStarted)
-			{
-				_pollTimerStarted = true;
-				Dispatcher.StartTimer(TimeSpan.FromSeconds(2), () =>
-				{
-					_ = RefreshStatusAndEventsAsync();
-					return true;
-				});
-			}
-
+			_statusPoller.Start();
 			StartEventStreamLoop();
 		}
 		catch (Exception ex)
@@ -291,15 +338,29 @@ public partial class MainPage : ContentPage
 	private void OnSizeChanged(object? sender, EventArgs e)
 	{
 		BodyGrid.ColumnDefinitions.Clear();
-		if (Width < 1080)
+		BodyGrid.RowDefinitions.Clear();
+
+		if (Width > 0 && Width < 1080)
 		{
 			BodyGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-			BodyGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			BodyGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+			BodyGrid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+			Grid.SetRow(ChecklistPanel, 0);
+			Grid.SetColumn(ChecklistPanel, 0);
+			ChecklistPanel.MaximumHeightRequest = 240;
+			Grid.SetRow(ControlScroll, 1);
+			Grid.SetColumn(ControlScroll, 0);
 		}
 		else
 		{
 			BodyGrid.ColumnDefinitions.Add(new ColumnDefinition(320));
 			BodyGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			BodyGrid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+			Grid.SetRow(ChecklistPanel, 0);
+			Grid.SetColumn(ChecklistPanel, 0);
+			ChecklistPanel.MaximumHeightRequest = double.PositiveInfinity;
+			Grid.SetRow(ControlScroll, 0);
+			Grid.SetColumn(ControlScroll, 1);
 		}
 	}
 
@@ -307,36 +368,102 @@ public partial class MainPage : ContentPage
 	{
 		try
 		{
-			await RefreshStatusAndEventsAsync();
-			await RefreshConfigAsync();
-			await RefreshAutostartAsync();
-			await RefreshNotificationsAsync();
-			await RefreshProfilesAsync();
+			var status = await _daemonApiClient.GetStatusAsync(CancellationToken.None);
+			if (status is null)
+			{
+				_daemonReachable = false;
+				ApplyDisconnectedStatusUi("Daemon not running", "Start the daemon to enable settings and monitoring.");
+				return;
+			}
+
+			_latestStatus = status;
+			_daemonReachable = true;
+			UpdateStatusUi(status);
+
+			var eventsTask = SafeFetchAsync(() => _daemonApiClient.GetEventsAsync(200, CancellationToken.None));
+			var configTask = SafeFetchAsync(() => _daemonApiClient.GetConfigAsync(CancellationToken.None));
+			var autostartTask = SafeFetchAsync(() => _daemonApiClient.GetAutostartStatusAsync(CancellationToken.None));
+			var notificationsTask = SafeFetchAsync(() => _daemonApiClient.GetNotificationsSettingsAsync(CancellationToken.None));
+			var profilesTask = SafeFetchAsync(() => _daemonApiClient.GetProfilesAsync(CancellationToken.None));
+
+			await Task.WhenAll(eventsTask, configTask, autostartTask, notificationsTask, profilesTask);
+
+			var eventTail = await eventsTask;
+			if (eventTail is not null)
+			{
+				_eventBuffer.Clear();
+				_eventBuffer.AddRange(eventTail.Events);
+				AdvanceLastEventId(_eventBuffer.LastOrDefault()?.Id ?? 0);
+				RenderEventBuffer();
+			}
+
+			var config = await configTask;
+			if (config is not null)
+			{
+				ApplyLoadedConfig(config);
+			}
+			else
+			{
+				ConfigStatusLabel.Text = "Cannot load config: daemon not running";
+			}
+
+			var autostart = await autostartTask;
+			if (autostart is not null)
+			{
+				ApplyAutostartStatus(autostart);
+			}
+			else
+			{
+				StartOnLoginStatusLabel.Text = "Autostart unavailable.";
+			}
+
+			var notifications = await notificationsTask;
+			if (notifications is not null)
+			{
+				ApplyNotificationsSettings(notifications);
+			}
+			else
+			{
+				NotificationsStatusLabel.Text = "notifications unavailable";
+			}
+
+			var profiles = await profilesTask;
+			if (profiles is not null)
+			{
+				ApplyProfilesSnapshot(profiles);
+			}
 		}
 		catch (HttpRequestException)
 		{
 			_daemonReachable = false;
 			ApplyDisconnectedStatusUi("Daemon not running", "Start the daemon to enable settings and monitoring.");
 		}
+		catch (TaskCanceledException)
+		{
+			_daemonReachable = false;
+			ApplyDisconnectedStatusUi("Daemon timeout", "Daemon did not respond in time.");
+		}
 	}
 
-	private async Task RefreshNotificationsAsync()
+	private static async Task<T?> SafeFetchAsync<T>(Func<Task<T?>> fetch)
 	{
 		try
 		{
-			var settings = await _daemonApiClient.GetNotificationsSettingsAsync(CancellationToken.None);
-			if (settings is null)
-			{
-				return;
-			}
-
-			_ignoreNotificationsToggle = true;
-			NotificationsSwitch.IsToggled = settings.Enabled;
-			NotificationsStatusLabel.Text = settings.Message;
+			return await fetch().ConfigureAwait(false);
 		}
 		catch
 		{
-			NotificationsStatusLabel.Text = "notifications unavailable";
+			return default;
+		}
+	}
+
+	private void ApplyNotificationsSettings(NotificationsSettingsResponse settings)
+	{
+		try
+		{
+			_ignoreNotificationsToggle = true;
+			NotificationsSwitch.IsToggled = settings.Enabled;
+			NotificationsStatusLabel.Text = settings.Message;
 		}
 		finally
 		{
@@ -344,16 +471,10 @@ public partial class MainPage : ContentPage
 		}
 	}
 
-	private async Task RefreshProfilesAsync()
+	private void ApplyProfilesSnapshot(ProfilesSnapshotResponse profiles)
 	{
 		try
 		{
-			var profiles = await _daemonApiClient.GetProfilesAsync(CancellationToken.None);
-			if (profiles is null)
-			{
-				return;
-			}
-
 			_profiles = profiles;
 			_recentProfileApps.Clear();
 			_recentProfileApps.AddRange(profiles.RecentlySeenApps);
@@ -380,6 +501,58 @@ public partial class MainPage : ContentPage
 		}
 	}
 
+	private void ApplyAutostartStatus(AutostartStatusResponse status)
+	{
+		try
+		{
+			_ignoreAutostartToggle = true;
+			StartOnLoginSwitch.IsEnabled = status.Supported;
+			StartOnLoginSwitch.IsToggled = status.Enabled;
+			StartOnLoginStatusLabel.Text = status.Message;
+			_firstRunStartOnLogin = status.Enabled;
+			FirstRunStartOnLoginSwitch.IsToggled = status.Enabled;
+		}
+		finally
+		{
+			_ignoreAutostartToggle = false;
+		}
+	}
+
+	private void ApplyLoadedConfig(LiteConfig config)
+	{
+		try
+		{
+			_currentConfig = CloneConfig(config);
+			_draftConfig = CloneConfig(config);
+			ApplyConfigToControls(_draftConfig);
+			UpdateControlLabels();
+			SetPending(false);
+			ConfigStatusLabel.Text = "Config synced with daemon.";
+		}
+		finally
+		{
+			_ignoreConfigEvents = false;
+		}
+	}
+
+	private async Task RefreshProfilesAsync()
+	{
+		try
+		{
+			var profiles = await _daemonApiClient.GetProfilesAsync(CancellationToken.None);
+			if (profiles is null)
+			{
+				return;
+			}
+
+			ApplyProfilesSnapshot(profiles);
+		}
+		catch
+		{
+			ProfilesStatusLabel.Text = "Profiles unavailable.";
+		}
+	}
+
 	private async Task RefreshAutostartAsync()
 	{
 		try
@@ -390,38 +563,41 @@ public partial class MainPage : ContentPage
 				return;
 			}
 
-			_ignoreAutostartToggle = true;
-			StartOnLoginSwitch.IsEnabled = status.Supported;
-			StartOnLoginSwitch.IsToggled = status.Enabled;
-			StartOnLoginStatusLabel.Text = status.Message;
-			_firstRunStartOnLogin = status.Enabled;
-			FirstRunStartOnLoginSwitch.IsToggled = status.Enabled;
+			ApplyAutostartStatus(status);
 		}
 		catch
 		{
 			StartOnLoginStatusLabel.Text = "Autostart unavailable.";
 		}
-		finally
-		{
-			_ignoreAutostartToggle = false;
-		}
 	}
 
-	private async Task RefreshStatusAndEventsAsync()
+	private async Task<bool> PollStatusOnceAsync(CancellationToken cancellationToken)
 	{
 		try
 		{
-			var status = await _daemonApiClient.GetStatusAsync(CancellationToken.None);
-			if (status is not null)
+			var status = await _daemonApiClient.GetStatusAsync(cancellationToken).ConfigureAwait(false);
+			if (status is null)
 			{
+				return false;
+			}
+
+			EventTailResponse? eventTail = null;
+			if (_eventBuffer.Count == 0)
+			{
+				eventTail = await _daemonApiClient.GetEventsAsync(200, cancellationToken).ConfigureAwait(false);
+			}
+
+			await MainThread.InvokeOnMainThreadAsync(() =>
+			{
+				if (Volatile.Read(ref _disposed) != 0)
+				{
+					return;
+				}
+
 				_latestStatus = status;
 				_daemonReachable = true;
 				UpdateStatusUi(status);
-			}
 
-			if (_eventBuffer.Count == 0)
-			{
-				var eventTail = await _daemonApiClient.GetEventsAsync(200, CancellationToken.None);
 				if (eventTail is not null)
 				{
 					_eventBuffer.Clear();
@@ -429,13 +605,34 @@ public partial class MainPage : ContentPage
 					AdvanceLastEventId(_eventBuffer.LastOrDefault()?.Id ?? 0);
 					RenderEventBuffer();
 				}
-			}
+			});
+
+			return true;
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			return false;
 		}
 		catch
 		{
-			_daemonReachable = false;
-			ApplyDisconnectedStatusUi("Disconnected", "Daemon unreachable. Showing last known status.");
+			await MainThread.InvokeOnMainThreadAsync(() =>
+			{
+				if (Volatile.Read(ref _disposed) != 0)
+				{
+					return;
+				}
+
+				_daemonReachable = false;
+				ApplyDisconnectedStatusUi("Disconnected", "Daemon unreachable. Showing last known status.");
+			});
+
+			return false;
 		}
+	}
+
+	private async Task RefreshStatusAndEventsAsync()
+	{
+		await _statusPoller.TriggerImmediateAsync(CancellationToken.None);
 	}
 
 	private async Task RunEventStreamLoopAsync(CancellationToken cancellationToken)
@@ -527,33 +724,6 @@ public partial class MainPage : ContentPage
 			visible.Select(e => $"{e.TimestampUtc:HH:mm:ss} [{e.Category}] [{e.Level}] {e.Message} {e.Detail}"));
 	}
 
-	private async Task RefreshConfigAsync()
-	{
-		try
-		{
-			var config = await _daemonApiClient.GetConfigAsync(CancellationToken.None);
-			if (config is null)
-			{
-				return;
-			}
-
-			_currentConfig = CloneConfig(config);
-			_draftConfig = CloneConfig(config);
-			ApplyConfigToControls(_draftConfig);
-			UpdateControlLabels();
-			SetPending(false);
-			ConfigStatusLabel.Text = "Config synced with daemon.";
-		}
-		catch (HttpRequestException)
-		{
-			ConfigStatusLabel.Text = "Cannot load config: daemon not running";
-		}
-		finally
-		{
-			_ignoreConfigEvents = false;
-		}
-	}
-
 	private void UpdateStatusUi(StatusSnapshot status)
 	{
 		var connectionText = !_daemonReachable ? "Daemon unreachable" : status.Connected ? "Connected" : "Disconnected";
@@ -566,9 +736,9 @@ public partial class MainPage : ContentPage
 		ClampStateLabel.Text = clampText;
 		AnnounceIfChanged(ref _lastClampAnnouncement, clampText);
 		LiveNumbersLabel.Text = $"Active: {status.ActiveCalls}   Queue: {status.InteractiveQueueDepth}/{status.BackgroundQueueDepth}   Effective concurrency: {status.EffectiveConcurrency}";
-		PrimaryActiveLabel.Text = status.ActiveCalls.ToString();
-		PrimaryQueuedLabel.Text = (status.InteractiveQueueDepth + status.BackgroundQueueDepth).ToString();
-		PrimaryEffectiveLabel.Text = status.EffectiveConcurrency.ToString();
+		PrimaryActiveLabel.Text = status.ActiveCalls.ToString(CultureInfo.InvariantCulture);
+		PrimaryQueuedLabel.Text = (status.InteractiveQueueDepth + status.BackgroundQueueDepth).ToString(CultureInfo.InvariantCulture);
+		PrimaryEffectiveLabel.Text = status.EffectiveConcurrency.ToString(CultureInfo.InvariantCulture);
 		PressureLabel.Text = $"CPU: {status.CpuPercent}%   Available RAM: {status.AvailableRamPercent}%";
 		LastReasonLabel.Text = BuildFriendlyThrottleSentence(status.LastThrottleReason);
 		ThrottleReasonsLabel.Text = status.RecentThrottleReasons.Count == 0
@@ -614,9 +784,17 @@ public partial class MainPage : ContentPage
 
 	private async Task AnimateHeatBadgeAsync(Color nextColor)
 	{
-		await StatusDot.ScaleTo(0.85, 90, Easing.CubicInOut);
-		StatusDot.Color = nextColor;
-		await StatusDot.ScaleTo(1.0, 120, Easing.CubicOut);
+		try
+		{
+			await StatusDot.ScaleToAsync(0.85, 90, Easing.CubicInOut);
+			StatusDot.Color = nextColor;
+			await StatusDot.ScaleToAsync(1.0, 120, Easing.CubicOut);
+		}
+		catch (Exception ex)
+		{
+			Debug.WriteLine($"Heat badge animation skipped: {ex.Message}");
+			StatusDot.Color = nextColor;
+		}
 	}
 
 	private void UpdateControlLabels()
@@ -877,17 +1055,11 @@ public partial class MainPage : ContentPage
 
 	private async Task ExecuteServiceCommandAsync(string command)
 	{
-		try
+		await SafeDaemonCallAsync($"{command} daemon", async () =>
 		{
 			await _daemonApiClient.ServiceCommandAsync(command, CancellationToken.None);
 			await RefreshStatusAndEventsAsync();
-		}
-		catch (HttpRequestException)
-		{
-			_daemonReachable = false;
-			ConnectionStateLabel.Text = "Daemon not running";
-			DiagnosticsPathLabel.Text = $"Cannot {command} daemon - service is offline.";
-		}
+		});
 	}
 
 	private async void OnReconnectClicked(object? sender, EventArgs e)
@@ -972,11 +1144,12 @@ public partial class MainPage : ContentPage
 
 			Preferences.Default.Set(FirstRunCompletedKey, true);
 			FirstRunCompleteChip.IsVisible = true;
-			FirstRunCompleteChip.Focus();
+			var nextFocusTarget = FindFirstInteractiveControl(CardService)
+				?? (HeaderApplyButton.IsVisible && HeaderApplyButton.IsEnabled ? HeaderApplyButton : (View)ModePicker);
+			nextFocusTarget.Focus();
 			FirstRunBanner.IsVisible = false;
 			FirstRunStatusLabel.Text = "Setup complete.";
-			ConfigStatusLabel.Text = "First-run setup complete. You can leave defaults as-is.";
-			_announcer.Announce("First-run setup complete.");
+			SetStatusAndAnnounce(ConfigStatusLabel, "First-run setup complete. You can leave defaults as-is.");
 		});
 	}
 
@@ -999,8 +1172,11 @@ public partial class MainPage : ContentPage
 			return;
 		}
 
-		var result = await _daemonApiClient.SetNotificationsSettingsAsync(e.Value, CancellationToken.None);
-		NotificationsStatusLabel.Text = result?.Message ?? "notifications update failed";
+		await SafeDaemonCallAsync("update notification settings", async () =>
+		{
+			var result = await _daemonApiClient.SetNotificationsSettingsAsync(e.Value, CancellationToken.None);
+			SetStatusAndAnnounce(NotificationsStatusLabel, result?.Message ?? "notifications update failed");
+		});
 	}
 
 	private static View? FindFirstInteractiveControl(IView? root)
@@ -1015,7 +1191,7 @@ public partial class MainPage : ContentPage
 			return null;
 		}
 
-		if (root is Button or Slider or Switch or Picker or Entry or Editor or RadioButton or CheckBox)
+		if (root is Button or Slider or Microsoft.Maui.Controls.Switch or Picker or Entry or Editor or RadioButton or CheckBox)
 		{
 			return (View)root;
 		}
@@ -1056,38 +1232,52 @@ public partial class MainPage : ContentPage
 
 	private async void OnDecisionJumpClicked(object? sender, EventArgs e)
 	{
-		if (sender is not Button button || button.CommandParameter is not string key)
+		try
 		{
-			return;
-		}
+			if (sender is not Button button || button.CommandParameter is not string key)
+			{
+				return;
+			}
 
-		if (!_sectionCards.TryGetValue(key, out var card))
+			if (!_sectionCards.TryGetValue(key, out var card))
+			{
+				return;
+			}
+
+			await JumpToCardAsync(card);
+		}
+		catch (Exception ex)
 		{
-			return;
+			Debug.WriteLine($"Decision jump failed: {ex.Message}");
 		}
-
-		await JumpToCardAsync(card);
 	}
 
 	private async void OnInlineHelpClicked(object? sender, EventArgs e)
 	{
-		if (sender is not Button button || button.CommandParameter is not string key)
+		try
 		{
-			return;
+			if (sender is not Button button || button.CommandParameter is not string key)
+			{
+				return;
+			}
+
+			var (title, message) = key switch
+			{
+				"MaxConcurrency" => ("Max concurrency", "Sets your top parallel AI calls. Lower means steadier performance; higher means more throughput and heat."),
+				"InteractiveReserve" => ("Interactive reserve", "Keeps slots free for foreground work so the UI stays responsive while background jobs run."),
+				"SoftThreshold" => ("Soft threshold", "Where gentle throttling starts. Lower values smooth earlier; higher values push harder before clamping."),
+				"HardThreshold" => ("Hard threshold", "Where strong protection kicks in. If this hits often, reduce concurrency or use Quiet preset."),
+				"OutputCap" => ("Output cap", "Caps response size to reduce memory pressure and keep latency predictable."),
+				"Presets" => ("Presets", "Quiet favors thermals, Balanced is the safe default, and Performance prioritizes throughput."),
+				_ => ("Help", "No contextual help is available for this control.")
+			};
+
+			await DisplayAlertAsync(title, message, "Got it");
 		}
-
-		var (title, message) = key switch
+		catch (Exception ex)
 		{
-			"MaxConcurrency" => ("Max concurrency", "Sets your top parallel AI calls. Lower means steadier performance; higher means more throughput and heat."),
-			"InteractiveReserve" => ("Interactive reserve", "Keeps slots free for foreground work so the UI stays responsive while background jobs run."),
-			"SoftThreshold" => ("Soft threshold", "Where gentle throttling starts. Lower values smooth earlier; higher values push harder before clamping."),
-			"HardThreshold" => ("Hard threshold", "Where strong protection kicks in. If this hits often, reduce concurrency or use Quiet preset."),
-			"OutputCap" => ("Output cap", "Caps response size to reduce memory pressure and keep latency predictable."),
-			"Presets" => ("Presets", "Quiet favors thermals, Balanced is the safe default, and Performance prioritizes throughput."),
-			_ => ("Help", "No contextual help is available for this control.")
-		};
-
-		await DisplayAlert(title, message, "Got it");
+			Debug.WriteLine($"Inline help dialog failed: {ex.Message}");
+		}
 	}
 
 	private void OnRecentAppChanged(object? sender, EventArgs e)
@@ -1118,23 +1308,26 @@ public partial class MainPage : ContentPage
 
 	private async Task ApplySelectedProfilePresetAsync(string presetName)
 	{
-		if (RecentAppsPicker.SelectedIndex < 0 || RecentAppsPicker.SelectedIndex >= _recentProfileApps.Count)
+		await SafeDaemonCallAsync($"apply {presetName} app preset", async () =>
 		{
-			ProfilesStatusLabel.Text = "Select a recent app first.";
-			return;
-		}
+			if (RecentAppsPicker.SelectedIndex < 0 || RecentAppsPicker.SelectedIndex >= _recentProfileApps.Count)
+			{
+				SetStatusAndAnnounce(ProfilesStatusLabel, "Select a recent app first.");
+				return;
+			}
 
-		var selected = _recentProfileApps[RecentAppsPicker.SelectedIndex];
-		var result = await _daemonApiClient.SetAppProfileAsync(new SetAppProfileRequest
-		{
-			ClientAppId = selected.ClientAppId,
-			ProcessName = selected.ProcessName,
-			Signature = selected.Signature,
-			PresetName = presetName
-		}, CancellationToken.None);
+			var selected = _recentProfileApps[RecentAppsPicker.SelectedIndex];
+			var result = await _daemonApiClient.SetAppProfileAsync(new SetAppProfileRequest
+			{
+				ClientAppId = selected.ClientAppId,
+				ProcessName = selected.ProcessName,
+				Signature = selected.Signature,
+				PresetName = presetName
+			}, CancellationToken.None);
 
-		ProfilesStatusLabel.Text = result?.Message ?? "Failed to apply app preset.";
-		await RefreshProfilesAsync();
+			SetStatusAndAnnounce(ProfilesStatusLabel, result?.Message ?? "Failed to apply app preset.");
+			await RefreshProfilesAsync();
+		});
 	}
 
 	private async void OnProfileQuietClicked(object? sender, EventArgs e)
@@ -1158,7 +1351,7 @@ public partial class MainPage : ContentPage
 		{
 			if (RecentAppsPicker.SelectedIndex < 0 || RecentAppsPicker.SelectedIndex >= _recentProfileApps.Count)
 			{
-				ProfilesStatusLabel.Text = "Select a recent app first.";
+				SetStatusAndAnnounce(ProfilesStatusLabel, "Select a recent app first.");
 				return;
 			}
 
@@ -1177,7 +1370,7 @@ public partial class MainPage : ContentPage
 			};
 
 			var result = await _daemonApiClient.SetAppProfileAsync(request, CancellationToken.None);
-			ProfilesStatusLabel.Text = result?.Message ?? "Failed to apply app override.";
+			SetStatusAndAnnounce(ProfilesStatusLabel, result?.Message ?? "Failed to apply app override.");
 			await RefreshProfilesAsync();
 		});
 	}
@@ -1192,7 +1385,7 @@ public partial class MainPage : ContentPage
 		await SafeDaemonCallAsync("update autostart setting", async () =>
 		{
 			var result = await _daemonApiClient.SetAutostartAsync(e.Value, CancellationToken.None);
-			StartOnLoginStatusLabel.Text = result?.Message ?? "Autostart update failed.";
+			SetStatusAndAnnounce(StartOnLoginStatusLabel, result?.Message ?? "Autostart update failed.");
 			await RefreshAutostartAsync();
 		});
 	}
@@ -1204,18 +1397,25 @@ public partial class MainPage : ContentPage
 
 	private async void OnStopClicked(object? sender, EventArgs e)
 	{
-		var confirm = await DisplayAlert(
-			"Stop daemon?",
-			"Stopping the daemon will pause throttling for all apps until you start it again.",
-			"Stop daemon",
-			"Cancel");
-
-		if (!confirm)
+		try
 		{
-			return;
-		}
+			var confirm = await DisplayAlertAsync(
+				"Stop daemon?",
+				"Stopping the daemon will pause throttling for all apps until you start it again.",
+				"Stop daemon",
+				"Cancel");
 
-		await ExecuteServiceCommandAsync("stop");
+			if (!confirm)
+			{
+				return;
+			}
+
+			await ExecuteServiceCommandAsync("stop");
+		}
+		catch (Exception ex)
+		{
+			SetStatusAndAnnounce(ConfigStatusLabel, $"Stop daemon failed: {ex.Message}");
+		}
 	}
 
 	private async void OnRestartClicked(object? sender, EventArgs e)
@@ -1231,14 +1431,15 @@ public partial class MainPage : ContentPage
 			var response = await _daemonApiClient.ApplyConfigAsync(_draftConfig, CancellationToken.None);
 			if (response is null)
 			{
-				ConfigStatusLabel.Text = "Apply failed: no response";
+				SetStatusAndAnnounce(ConfigStatusLabel, "Apply failed: no response");
 				return;
 			}
 
 			if (!response.Success)
 			{
 				var first = response.Errors.FirstOrDefault();
-				ConfigStatusLabel.Text = first is null ? "Apply failed." : $"Apply failed: {first.Field} - {first.Message}";
+				var errorText = first is null ? "Apply failed." : $"Apply failed: {first.Field} - {first.Message}";
+				SetStatusAndAnnounce(ConfigStatusLabel, errorText);
 				return;
 			}
 
@@ -1247,14 +1448,28 @@ public partial class MainPage : ContentPage
 			ApplyConfigToControls(_currentConfig);
 			SetPending(false);
 			ConfigStatusLabel.Text = "Config applied atomically.";
-			await ShowApplyToastAsync();
+			_ = ShowApplyToastAsync(sender as View);
 			await RefreshStatusAndEventsAsync();
 		});
 	}
 
-	private async Task ShowApplyToastAsync()
+	private void RestoreFocusBeforeHidingApplyToast()
+	{
+		if (!ApplyToastDismissButton.IsFocused)
+		{
+			return;
+		}
+
+		var target = _applyToastReturnFocusTarget is { IsVisible: true, IsEnabled: true }
+			? _applyToastReturnFocusTarget
+			: (HeaderApplyButton.IsVisible && HeaderApplyButton.IsEnabled ? HeaderApplyButton : (View)ModePicker);
+		target.Focus();
+	}
+
+	private async Task ShowApplyToastAsync(View? triggerControl = null)
 	{
 		CancelToastDismissTimer();
+		_applyToastReturnFocusTarget = triggerControl ?? HeaderApplyButton;
 		ApplyToastLabel.Text = "Settings applied";
 		ApplyToast.IsVisible = true;
 		_announcer.Announce("Settings applied.");
@@ -1272,12 +1487,17 @@ public partial class MainPage : ContentPage
 			await Task.Delay(Math.Max(DefaultToastDurationMs, durationMs), cts.Token);
 			if (!cts.IsCancellationRequested)
 			{
+				RestoreFocusBeforeHidingApplyToast();
 				ApplyToast.IsVisible = false;
 			}
 		}
 		catch (OperationCanceledException)
 		{
 			// Dismissed manually or replaced by a newer apply confirmation.
+		}
+		catch (Exception ex)
+		{
+			Debug.WriteLine($"Apply toast timer failed: {ex.Message}");
 		}
 		finally
 		{
@@ -1293,6 +1513,7 @@ public partial class MainPage : ContentPage
 	private void OnDismissApplyToastClicked(object? sender, EventArgs e)
 	{
 		CancelToastDismissTimer();
+		RestoreFocusBeforeHidingApplyToast();
 		ApplyToast.IsVisible = false;
 	}
 
@@ -1307,45 +1528,59 @@ public partial class MainPage : ContentPage
 
 	private async void OnOpenConfigClicked(object? sender, EventArgs e)
 	{
-		if (string.IsNullOrWhiteSpace(_latestStatus?.ConfigFilePath))
+		try
 		{
-			return;
-		}
+			if (string.IsNullOrWhiteSpace(_latestStatus?.ConfigFilePath))
+			{
+				return;
+			}
 
-		await Launcher.Default.OpenAsync(new OpenFileRequest
+			await Launcher.Default.OpenAsync(new OpenFileRequest
+			{
+				File = new ReadOnlyFile(_latestStatus.ConfigFilePath)
+			});
+		}
+		catch (Exception ex)
 		{
-			File = new ReadOnlyFile(_latestStatus.ConfigFilePath)
-		});
+			SetStatusAndAnnounce(ConfigStatusLabel, $"Could not open config file: {ex.Message}");
+		}
 	}
 
 	private async void OnResetDefaultsClicked(object? sender, EventArgs e)
 	{
-		var confirm = await DisplayAlert(
-			"Reset draft to defaults?",
-			"This replaces your current draft settings. It will not take effect until you click Apply.",
-			"Reset draft",
-			"Cancel");
-
-		if (!confirm)
+		try
 		{
-			return;
-		}
+			var confirm = await DisplayAlertAsync(
+				"Reset draft to defaults?",
+				"This replaces your current draft settings. It will not take effect until you click Apply.",
+				"Reset draft",
+				"Cancel");
 
-		await SafeDaemonCallAsync("reset to defaults", async () =>
-		{
-			var response = await _daemonApiClient.ResetConfigAsync(false, CancellationToken.None);
-			if (response is null)
+			if (!confirm)
 			{
-				ConfigStatusLabel.Text = "Defaults request failed.";
 				return;
 			}
 
-			_draftConfig = CloneConfig(response.AppliedConfig);
-			ApplyConfigToControls(_draftConfig);
-			UpdateControlLabels();
-			SetPending(true);
-			ConfigStatusLabel.Text = "Defaults loaded into draft. Click Apply to commit.";
-		});
+			await SafeDaemonCallAsync("reset to defaults", async () =>
+			{
+				var response = await _daemonApiClient.ResetConfigAsync(false, CancellationToken.None);
+				if (response is null)
+				{
+					SetStatusAndAnnounce(ConfigStatusLabel, "Defaults request failed.");
+					return;
+				}
+
+				_draftConfig = CloneConfig(response.AppliedConfig);
+				ApplyConfigToControls(_draftConfig);
+				UpdateControlLabels();
+				SetPending(true);
+				ConfigStatusLabel.Text = "Defaults loaded into draft. Click Apply to commit.";
+			});
+		}
+		catch (Exception ex)
+		{
+			SetStatusAndAnnounce(ConfigStatusLabel, $"Reset defaults failed: {ex.Message}");
+		}
 	}
 
 	private async void OnExportDiagnosticsClicked(object? sender, EventArgs e)
@@ -1377,14 +1612,22 @@ public partial class MainPage : ContentPage
 
 	private async void OnCopySummaryClicked(object? sender, EventArgs e)
 	{
-		if (_latestStatus is null)
+		try
 		{
-			return;
-		}
+			if (_latestStatus is null)
+			{
+				return;
+			}
 
-		var summary = $"Time={DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}; Heat={_latestStatus.HeatState}; Active={_latestStatus.ActiveCalls}; Queue={_latestStatus.InteractiveQueueDepth}/{_latestStatus.BackgroundQueueDepth}; EffectiveConcurrency={_latestStatus.EffectiveConcurrency}; CPU={_latestStatus.CpuPercent}%; RAM={_latestStatus.AvailableRamPercent}%; Reason={_latestStatus.LastThrottleReason}; Degraded={_latestStatus.DegradedMode}";
-		await Clipboard.Default.SetTextAsync(summary);
-		DiagnosticsPathLabel.Text = "Status summary copied to clipboard.";
+			var nowText = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+			var summary = $"Time={nowText}; Heat={_latestStatus.HeatState}; Active={_latestStatus.ActiveCalls}; Queue={_latestStatus.InteractiveQueueDepth}/{_latestStatus.BackgroundQueueDepth}; EffectiveConcurrency={_latestStatus.EffectiveConcurrency}; CPU={_latestStatus.CpuPercent}%; RAM={_latestStatus.AvailableRamPercent}%; Reason={_latestStatus.LastThrottleReason}; Degraded={_latestStatus.DegradedMode}";
+			await Clipboard.Default.SetTextAsync(summary);
+			DiagnosticsPathLabel.Text = "Status summary copied to clipboard.";
+		}
+		catch (Exception ex)
+		{
+			DiagnosticsPathLabel.Text = $"Could not copy summary: {ex.Message}";
+		}
 	}
 
 	private void OnPauseEventsClicked(object? sender, EventArgs e)
@@ -1396,24 +1639,31 @@ public partial class MainPage : ContentPage
 
 	private async void OnCopyLast50Clicked(object? sender, EventArgs e)
 	{
-		var includeLease = FilterLeaseSwitch.IsToggled;
-		var includePressure = FilterPressureSwitch.IsToggled;
-		var includeConfig = FilterConfigSwitch.IsToggled;
+		try
+		{
+			var includeLease = FilterLeaseSwitch.IsToggled;
+			var includePressure = FilterPressureSwitch.IsToggled;
+			var includeConfig = FilterConfigSwitch.IsToggled;
 
-		var text = string.Join(Environment.NewLine,
-			_eventBuffer.Where(e =>
-			{
-				return e.Category switch
+			var text = string.Join(Environment.NewLine,
+				_eventBuffer.Where(e =>
 				{
-					EventCategory.Lease => includeLease,
-					EventCategory.Pressure => includePressure,
-					EventCategory.Config => includeConfig,
-					_ => true
-				};
-			}).TakeLast(50).Select(e => $"{e.TimestampUtc:HH:mm:ss} [{e.Category}] [{e.Level}] {e.Message} {e.Detail}"));
+					return e.Category switch
+					{
+						EventCategory.Lease => includeLease,
+						EventCategory.Pressure => includePressure,
+						EventCategory.Config => includeConfig,
+						_ => true
+					};
+				}).TakeLast(50).Select(e => $"{e.TimestampUtc:HH:mm:ss} [{e.Category}] [{e.Level}] {e.Message} {e.Detail}"));
 
-		await Clipboard.Default.SetTextAsync(text);
-		DiagnosticsPathLabel.Text = "Copied last 50 events.";
+			await Clipboard.Default.SetTextAsync(text);
+			DiagnosticsPathLabel.Text = "Copied last 50 events.";
+		}
+		catch (Exception ex)
+		{
+			DiagnosticsPathLabel.Text = $"Could not copy events: {ex.Message}";
+		}
 	}
 
 	private void OnEventFilterToggled(object? sender, ToggledEventArgs e)
@@ -1423,17 +1673,24 @@ public partial class MainPage : ContentPage
 
 	private async void OnChecklistJumpClicked(object? sender, EventArgs e)
 	{
-		if (sender is not Button button || button.CommandParameter is not string key)
+		try
 		{
-			return;
-		}
+			if (sender is not Button button || button.CommandParameter is not string key)
+			{
+				return;
+			}
 
-		if (!_sectionCards.TryGetValue(key, out var card))
+			if (!_sectionCards.TryGetValue(key, out var card))
+			{
+				return;
+			}
+
+			await JumpToCardAsync(card);
+		}
+		catch (Exception ex)
 		{
-			return;
+			Debug.WriteLine($"Checklist jump failed: {ex.Message}");
 		}
-
-		await JumpToCardAsync(card);
 	}
 
 	private void OnConfigChanged(object? sender, EventArgs e)
@@ -1502,11 +1759,19 @@ public partial class MainPage : ContentPage
 		}
 		catch (HttpRequestException)
 		{
-			PresetStatusLabel.Text = $"Cannot apply preset - daemon not running";
+			PresetStatusLabel.Text = "Cannot apply preset - daemon not running";
+		}
+		catch (TaskCanceledException)
+		{
+			PresetStatusLabel.Text = $"Timeout while applying preset: {presetName}";
 		}
 		catch (System.Text.Json.JsonException ex)
 		{
 			PresetStatusLabel.Text = $"JSON error: {ex.Message}";
+		}
+		catch (Exception ex)
+		{
+			PresetStatusLabel.Text = $"Preset error: {ex.Message}";
 		}
 	}
 
@@ -1535,41 +1800,17 @@ public partial class MainPage : ContentPage
 	private void OnLoadCustomPresetClicked(object? sender, EventArgs e)
 	{
 		var json = Preferences.Default.Get(CustomPresetKey, string.Empty);
-		if (string.IsNullOrWhiteSpace(json))
+		if (!CustomPresetCodec.TryDeserialize(json, out var config, out var errorMessage) || config is null)
 		{
-			PresetStatusLabel.Text = "No custom preset found.";
+			SetStatusAndAnnounce(PresetStatusLabel, errorMessage ?? "Custom preset is invalid.");
 			return;
 		}
 
-		var config = JsonSerializer.Deserialize<LiteConfig>(json);
-		if (config is null)
-		{
-			PresetStatusLabel.Text = "Custom preset is invalid.";
-			return;
-		}
-
-		_ignoreConfigEvents = true;
-		MaxConcurrencySlider.Value = config.MaxConcurrency;
-		InteractiveReserveSlider.Value = config.InteractiveReserve;
-		BackgroundCapSlider.Value = config.BackgroundCap;
-		CooldownBehaviorPicker.SelectedItem = config.CooldownBehavior.ToString();
-		SoftThresholdSlider.Value = config.SoftThresholdPercent;
-		HardThresholdSlider.Value = config.HardThresholdPercent;
-		RecoveryRateSlider.Value = config.RecoveryRatePercent;
-		SmoothingSlider.Value = config.SmoothingPercent;
-		MaxOutputTokensSlider.Value = config.MaxOutputTokensClamp;
-		MaxPromptTokensSlider.Value = config.MaxPromptTokensClamp;
-		OverflowBehaviorPicker.SelectedItem = config.OverflowBehavior.ToString();
-		MaxRetriesSlider.Value = config.MaxRetries;
-		RetryBackoffSlider.Value = config.RetryBackoffMs;
-		RequestsPerMinuteSlider.Value = config.RequestsPerMinute;
-		TokensPerMinuteSlider.Value = config.TokensPerMinute;
-		BurstAllowanceSlider.Value = config.BurstAllowance;
-		_ignoreConfigEvents = false;
-
+		ApplyConfigToControls(config);
+		_draftConfig = CloneConfig(config);
 		UpdateControlLabels();
 		SetPending(true);
-		PresetStatusLabel.Text = "Custom preset loaded. Click Apply to commit.";
+		SetStatusAndAnnounce(PresetStatusLabel, "Custom preset loaded. Click Apply to commit.");
 	}
 
 	private async void OnRunAuditHarnessClicked(object? sender, EventArgs e)
@@ -1620,9 +1861,7 @@ public partial class MainPage : ContentPage
 			Record("export diagnostics", diag?.Exported == true, diag?.OutputPath ?? "no output path");
 
 			await RefreshStatusAndEventsAsync();
-			var hasMarkers = _eventBuffer.Any(e => e.Message.Contains("configuration applied", StringComparison.OrdinalIgnoreCase))
-			                 && _eventBuffer.Any(e => e.Message.Contains("adaptive clamp", StringComparison.OrdinalIgnoreCase))
-			                 && _eventBuffer.Any(e => e.Message.Contains("diagnostics exported", StringComparison.OrdinalIgnoreCase));
+			var hasMarkers = AuditHarnessHelpers.HasExpectedEventMarkers(_eventBuffer);
 			Record("verify event markers", hasMarkers, hasMarkers ? "config/clamp/diagnostics markers present" : "missing expected markers");
 
 			AuditResultsEditor.Text = string.Join(Environment.NewLine, lines);

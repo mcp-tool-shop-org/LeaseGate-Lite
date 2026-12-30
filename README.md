@@ -46,15 +46,16 @@ dotnet run --project src/LeaseGateLite.App -f net10.0-windows10.0.19041.0
 
 ## One-click packaging and install (Windows)
 
-Create release artifact (portable zip + SHA256 checksum):
+Download the latest portable zip (`LeaseGateLite-v<Version>-win-x64.zip`) and `.sha256` checksum from [GitHub Releases](https://github.com/mcp-tool-shop-org/LeaseGate-Lite/releases), extract the archive, and run the bundled `install-local.ps1`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/package-v0.1.0.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\install-local.ps1 -EnableAutostart
 ```
 
-Install locally from packaged artifact:
+Or build and install locally from source (defaults to `<Version>` in `Directory.Build.props`):
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 powershell -ExecutionPolicy Bypass -File scripts/install-local.ps1 -EnableAutostart
 ```
 

@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+
+[*.cs]
+dotnet_diagnostic.CA1001.severity = error
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1822.severity = error
+dotnet_code_quality.CA1822.api_surface = private, internal
+dotnet_diagnostic.CA1869.severity = error
+dotnet_diagnostic.CA2263.severity = error
+
+[src/LeaseGateLite.App/**.cs]
+indent_style = tab
+
+[tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none
