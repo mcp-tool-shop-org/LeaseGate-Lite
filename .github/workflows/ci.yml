@@ -187,11 +187,11 @@ jobs:
 
       - name: Restore MAUI App
         shell: pwsh
-        run: dotnet restore src/LeaseGateLite.App/LeaseGateLite.App.csproj --locked-mode
+        run: dotnet restore src/LeaseGateLite.App/LeaseGateLite.App.csproj -p:WindowsOnlyTarget=true --locked-mode
 
       - name: Build MAUI App
         shell: pwsh
-        run: dotnet build src/LeaseGateLite.App/LeaseGateLite.App.csproj -f net10.0-windows10.0.19041.0 --no-restore --configuration Release -warnaserror
+        run: dotnet build src/LeaseGateLite.App/LeaseGateLite.App.csproj -p:WindowsOnlyTarget=true --no-restore --configuration Release -warnaserror
 
       - name: Vulnerable packages (MAUI App)
         shell: pwsh
