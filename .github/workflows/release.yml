@@ -79,6 +79,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
           cache: true
+          cache-dependency-path: '**/packages.lock.json'
 
       - name: Restore dependencies
         shell: pwsh
@@ -118,6 +119,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
           cache: true
+          cache-dependency-path: '**/packages.lock.json'
 
       - name: Install MAUI Windows workload
         shell: pwsh
