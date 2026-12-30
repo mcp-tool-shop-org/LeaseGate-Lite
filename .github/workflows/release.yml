@@ -128,7 +128,7 @@ jobs:
       - name: Restore and audit MAUI App
         shell: pwsh
         run: |
-          dotnet restore src/LeaseGateLite.App/LeaseGateLite.App.csproj -p:WindowsOnlyTarget=true --locked-mode
+          dotnet restore src/LeaseGateLite.App/LeaseGateLite.App.csproj --locked-mode
           ./scripts/check-nuget-vulnerabilities.ps1 -Projects src/LeaseGateLite.App/LeaseGateLite.App.csproj
 
       - name: Package Windows portable archive
