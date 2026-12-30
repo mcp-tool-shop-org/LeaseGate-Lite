@@ -72,7 +72,7 @@ public static class OwnerOnlyAcl
                 WriteUnixOwnerOnlyTempFile(tempPath, bytes);
             }
 
-            File.Move(tempPath, filePath, overwrite: true);
+            MoveFileWithRetry(tempPath, filePath);
             ApplyOwnerOnlyFileAcl(filePath);
         }
         catch
@@ -90,6 +90,23 @@ public static class OwnerOnlyAcl
             }
 
             throw;
+        }
+    }
+
+    private static void MoveFileWithRetry(string sourcePath, string destinationPath)
+    {
+        const int maxAttempts = 6;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(sourcePath, destinationPath, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < maxAttempts && ex is UnauthorizedAccessException or IOException)
+            {
+                Thread.Sleep(attempt * 20);
+            }
         }
     }
 

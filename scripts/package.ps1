@@ -40,15 +40,15 @@ $trayProject = Join-Path $root "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj
 
 Write-Host "Publishing app (v$Version, $Runtime)..."
 try {
-    & dotnet publish $appProject -p:WindowsOnlyTarget=true -f net10.0-windows10.0.19041.0 -r $Runtime -c Release --self-contained false -o $appPublish
+    & dotnet publish $appProject -f net10.0-windows10.0.19041.0 -r $Runtime -c Release --self-contained false -o $appPublish
     if ($LASTEXITCODE -ne 0) { throw "runtime-specific publish failed with exit code $LASTEXITCODE" }
 }
 catch {
     Write-Warning "Runtime-specific app publish failed ($($_.Exception.Message)); retrying framework-only publish."
-    & dotnet publish $appProject -p:WindowsOnlyTarget=true -f net10.0-windows10.0.19041.0 -c Release --self-contained false -o $appPublish
+    & dotnet publish $appProject -f net10.0-windows10.0.19041.0 -c Release --self-contained false -o $appPublish
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "Framework-only publish failed; falling back to Release build output."
-        & dotnet build $appProject -p:WindowsOnlyTarget=true -f net10.0-windows10.0.19041.0 -c Release -m:1
+        & dotnet build $appProject -f net10.0-windows10.0.19041.0 -c Release -m:1
         if ($LASTEXITCODE -ne 0) { throw "release build fallback failed with exit code $LASTEXITCODE" }
 
         $fallbackPath = Join-Path $root "src/LeaseGateLite.App/bin/Release/net10.0-windows10.0.19041.0/$Runtime"
