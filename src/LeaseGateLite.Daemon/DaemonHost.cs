@@ -155,19 +155,21 @@ internal static class DaemonAppBuilder
 
     internal static void MapEndpoints(WebApplication app, bool enableSimulation)
     {
-        app.MapGet("/status", (DaemonState daemon) => Results.Ok(daemon.GetStatus()));
+        app.MapGet("/status", async (DaemonState daemon, HttpContext httpContext) =>
+            Results.Ok(await daemon.GetStatusAsync(httpContext.RequestAborted).ConfigureAwait(false)));
 
         app.MapGet("/config", (DaemonState daemon) => Results.Ok(daemon.GetConfig()));
 
         app.MapGet("/config/defaults", (DaemonState daemon) => Results.Ok(daemon.GetDefaults()));
 
-        app.MapPost("/config", (LiteConfig config, DaemonState daemon) =>
+        app.MapPost("/config", async (LiteConfig config, DaemonState daemon, HttpContext httpContext) =>
         {
-            var result = daemon.ApplyConfig(config);
+            var result = await daemon.ApplyConfigAsync(config, httpContext.RequestAborted).ConfigureAwait(false);
             return result.Success ? Results.Ok(result) : Results.BadRequest(result);
         });
 
-        app.MapPost("/config/reset", (bool? apply, DaemonState daemon) => Results.Ok(daemon.ResetConfig(apply ?? false)));
+        app.MapPost("/config/reset", async (bool? apply, DaemonState daemon, HttpContext httpContext) =>
+            Results.Ok(await daemon.ResetConfigAsync(apply ?? false, httpContext.RequestAborted).ConfigureAwait(false)));
 
         app.MapPost("/service/start", (DaemonState daemon) => Results.Ok(daemon.Start()));
 
@@ -193,14 +195,14 @@ internal static class DaemonAppBuilder
 
         app.MapGet("/notifications", (DaemonState daemon) => Results.Ok(daemon.GetNotificationsSettings()));
 
-        app.MapPost("/notifications", (NotificationsUpdateRequest request, DaemonState daemon) =>
+        app.MapPost("/notifications", async (NotificationsUpdateRequest request, DaemonState daemon, HttpContext httpContext) =>
         {
-            var result = daemon.SetNotificationsEnabled(request.Enabled);
+            var result = await daemon.SetNotificationsEnabledAsync(request.Enabled, httpContext.RequestAborted).ConfigureAwait(false);
             return result.Success ? Results.Ok(result) : Results.BadRequest(result);
         });
 
-        app.MapPost("/diagnostics/export", (bool? includePaths, bool? includeVerbose, DaemonState daemon) =>
-            Results.Ok(daemon.ExportDiagnostics(includePaths ?? false, includeVerbose ?? false)));
+        app.MapPost("/diagnostics/export", async (bool? includePaths, bool? includeVerbose, DaemonState daemon, HttpContext httpContext) =>
+            Results.Ok(await daemon.ExportDiagnosticsAsync(includePaths ?? false, includeVerbose ?? false, httpContext.RequestAborted).ConfigureAwait(false)));
         app.MapGet("/diagnostics/preview", (bool? includePaths, bool? includeVerbose, DaemonState daemon) =>
             Results.Ok(daemon.GetDiagnosticsPreview(includePaths ?? false, includeVerbose ?? false)));
 
@@ -214,9 +216,9 @@ internal static class DaemonAppBuilder
         app.MapPost("/preset/preview", (PresetApplyRequest request, DaemonState daemon) =>
             Results.Ok(daemon.PreviewPreset(request.Name)));
 
-        app.MapPost("/preset/apply", (PresetApplyRequest request, DaemonState daemon) =>
+        app.MapPost("/preset/apply", async (PresetApplyRequest request, DaemonState daemon, HttpContext httpContext) =>
         {
-            var result = daemon.ApplyPreset(request.Name);
+            var result = await daemon.ApplyPresetAsync(request.Name, httpContext.RequestAborted).ConfigureAwait(false);
             return result.Success ? Results.Ok(result) : Results.BadRequest(result);
         });
 

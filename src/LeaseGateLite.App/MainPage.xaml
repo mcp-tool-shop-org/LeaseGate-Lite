@@ -133,8 +133,8 @@
                       FontSize="12"
                       FontFamily="OpenSansSemibold" />
 
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                    <Border StrokeShape="RoundRectangle 10" Padding="8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}">
+                <Grid x:Name="FirstRunGoalGrid" ColumnDefinitions="*,*,*" ColumnSpacing="8" RowSpacing="8">
+                    <Border x:Name="FirstRunQuietCard" StrokeShape="RoundRectangle 10" Padding="8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}">
                         <VerticalStackLayout Spacing="6">
                             <RadioButton x:Name="FirstRunQuietRadio"
                                          GroupName="FirstRunGoal"
@@ -144,7 +144,7 @@
                                    FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="1" StrokeShape="RoundRectangle 10" Padding="8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}">
+                    <Border x:Name="FirstRunBalancedCard" Grid.Column="1" StrokeShape="RoundRectangle 10" Padding="8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}">
                         <VerticalStackLayout Spacing="6">
                             <RadioButton x:Name="FirstRunBalancedRadio"
                                          GroupName="FirstRunGoal"
@@ -154,7 +154,7 @@
                                    FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="2" StrokeShape="RoundRectangle 10" Padding="8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}">
+                    <Border x:Name="FirstRunPerformanceCard" Grid.Column="2" StrokeShape="RoundRectangle 10" Padding="8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}">
                         <VerticalStackLayout Spacing="6">
                             <RadioButton x:Name="FirstRunPerformanceRadio"
                                          GroupName="FirstRunGoal"
@@ -166,33 +166,36 @@
                     </Border>
                 </Grid>
 
-                <HorizontalStackLayout Spacing="12">
-                    <HorizontalStackLayout Spacing="6">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" Margin="0,0,12,4">
                         <Switch x:Name="FirstRunResponsiveSwitch"
                                 IsToggled="True"
+                                Margin="0,0,6,0"
                                 Toggled="OnFirstRunToggleChanged"
                                 SemanticProperties.Description="Keep UI responsive"
                                 SemanticProperties.Hint="Reserve capacity for interactive desktop work during first-run setup" />
                         <Label Text="Keep UI responsive"
                                VerticalOptions="Center" />
-                    </HorizontalStackLayout>
-                    <HorizontalStackLayout Spacing="6">
+                    </FlexLayout>
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" Margin="0,0,0,4">
                         <Switch x:Name="FirstRunStartOnLoginSwitch"
+                                Margin="0,0,6,0"
                                 Toggled="OnFirstRunToggleChanged"
                                 SemanticProperties.Description="Start on login during first-run setup"
                                 SemanticProperties.Hint="Automatically start the LeaseGate Lite daemon when you sign in" />
                         <Label Text="Start on login"
                                VerticalOptions="Center" />
-                    </HorizontalStackLayout>
-                </HorizontalStackLayout>
+                    </FlexLayout>
+                </FlexLayout>
 
-                <HorizontalStackLayout Spacing="8">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                     <Button Text="Complete setup"
+                            Margin="0,0,8,4"
                             Clicked="OnCompleteFirstRunClicked" />
                     <Label x:Name="FirstRunStatusLabel"
                            FontSize="12"
                            VerticalOptions="Center" />
-                </HorizontalStackLayout>
+                </FlexLayout>
             </VerticalStackLayout>
         </Border>
 
@@ -208,33 +211,37 @@
         </Border>
     </Grid>
 
-    <Border Grid.Row="2"
+    <Border x:Name="StickyPendingBar"
+            Grid.Row="2"
             StrokeShape="RoundRectangle 10"
             Padding="8"
             BackgroundColor="{AppThemeBinding Light=#F4F5F7, Dark=#232323}">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
-            <Border x:Name="StickyPendingPill"
-                    IsVisible="False"
-                    Grid.Column="0"
-                    Padding="8,2"
-                    StrokeShape="RoundRectangle 10"
-                    BackgroundColor="{AppThemeBinding Light=#FFF3CD, Dark=#5C4B00}">
-                  <Label x:Name="StickyPendingPillLabel"
-                      Text="Pending changes"
+        <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="SpaceBetween" AlignItems="Center">
+            <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" Margin="0,2,8,2">
+                <Border x:Name="StickyPendingPill"
+                        IsVisible="False"
+                        Padding="8,2"
+                        Margin="0,0,8,0"
+                        StrokeShape="RoundRectangle 10"
+                        BackgroundColor="{AppThemeBinding Light=#FFF3CD, Dark=#5C4B00}">
+                      <Label x:Name="StickyPendingPillLabel"
+                          Text="Pending changes"
+                           FontSize="12"
+                           FontAttributes="Bold" />
+                </Border>
+                <Label x:Name="StickyPendingStatusLabel"
                        FontSize="12"
-                       FontAttributes="Bold" />
-            </Border>
-            <Label Grid.Column="1"
-                   x:Name="StickyPendingStatusLabel"
-                   FontSize="12"
-                   VerticalOptions="Center" />
-            <Button Grid.Column="2"
-                    Text="Apply"
-                    Clicked="OnApplyClicked" />
-            <Button Grid.Column="3"
-                    Text="Revert"
-                    Clicked="OnRevertClicked" />
-        </Grid>
+                       VerticalOptions="Center" />
+            </FlexLayout>
+            <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                <Button Text="Apply"
+                        Margin="0,2,8,2"
+                        Clicked="OnApplyClicked" />
+                <Button Text="Revert"
+                        Margin="0,2,0,2"
+                        Clicked="OnRevertClicked" />
+            </FlexLayout>
+        </FlexLayout>
     </Border>
 
     <Grid Grid.Row="3"
@@ -364,35 +371,43 @@
                    FontAttributes="Bold"
                    SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Manage daemon lifecycle and local connection state." />
-                <HorizontalStackLayout Spacing="8">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                 <Button Text="Reconnect"
+                    Margin="0,4,8,4"
                     Clicked="OnReconnectClicked" />
                 <Button Text="Start"
+                    Margin="0,4,8,4"
                     Clicked="OnStartClicked" />
                 <Button Text="Stop"
+                    Margin="0,4,8,4"
                     Clicked="OnStopClicked" />
                 <Button Text="Restart"
+                    Margin="0,4,0,4"
                     Clicked="OnRestartClicked" />
-                </HorizontalStackLayout>
-                  <HorizontalStackLayout Spacing="8">
+                </FlexLayout>
+                  <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                       <Label Text="Start on login"
+                          Margin="0,0,8,0"
                           VerticalOptions="Center" />
                       <Switch x:Name="StartOnLoginSwitch"
+                        Margin="0,0,8,0"
                         Toggled="OnStartOnLoginToggled"
                         SemanticProperties.Description="Start on login"
                         SemanticProperties.Hint="Automatically start the LeaseGate Lite daemon when you sign in" />
                       <Label x:Name="StartOnLoginStatusLabel"
                           FontSize="12"
                           VerticalOptions="Center" />
-                  </HorizontalStackLayout>
+                  </FlexLayout>
                 <Label x:Name="VersionUptimeLabel"
                    FontFamily="OpenSansSemibold" />
-                <HorizontalStackLayout Spacing="8">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                 <Button Text="Open Config File"
+                    Margin="0,4,8,4"
                     Clicked="OnOpenConfigClicked" />
                 <Button Text="Reset Defaults"
+                    Margin="0,4,0,4"
                     Clicked="OnResetDefaultsClicked" />
-                </HorizontalStackLayout>
+                </FlexLayout>
                     <Label x:Name="ConfigStatusLabel"
                        FontSize="12" />
                 <Label Text="✅ Covered by: A) Service control"
@@ -410,27 +425,28 @@
                    FontAttributes="Bold"
                    SemanticProperties.HeadingLevel="Level2" />
                      <Label Text="Observe pressure, clamp mode, and effective capacity." />
-                <HorizontalStackLayout Spacing="8">
-                <Label Text="Heat:" />
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                <Label Text="Heat:" Margin="0,0,8,0" />
                 <Label x:Name="HeatStateLabel"
+                       Margin="0,0,8,0"
                        FontFamily="OpenSansSemibold" />
                 <Label x:Name="ClampStateLabel"
                        FontSize="12" />
-                </HorizontalStackLayout>
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                    <Border Padding="8" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#F7F7F7, Dark=#242424}">
+                </FlexLayout>
+                <Grid x:Name="LiveMetricsGrid" ColumnDefinitions="*,*,*" ColumnSpacing="8" RowSpacing="8">
+                    <Border x:Name="LiveMetricActiveCard" Padding="8" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#F7F7F7, Dark=#242424}">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="Active" FontSize="11" />
                             <Label x:Name="PrimaryActiveLabel" FontSize="28" FontAttributes="Bold" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="1" Padding="8" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#F7F7F7, Dark=#242424}">
+                    <Border x:Name="LiveMetricQueuedCard" Grid.Column="1" Padding="8" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#F7F7F7, Dark=#242424}">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="Queued" FontSize="11" />
                             <Label x:Name="PrimaryQueuedLabel" FontSize="28" FontAttributes="Bold" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="2" Padding="8" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#F7F7F7, Dark=#242424}">
+                    <Border x:Name="LiveMetricEffectiveCard" Grid.Column="2" Padding="8" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#F7F7F7, Dark=#242424}">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="Effective" FontSize="11" />
                             <Label x:Name="PrimaryEffectiveLabel" FontSize="28" FontAttributes="Bold" />
@@ -442,17 +458,19 @@
                 <Label x:Name="PressureLabel"
                    FontFamily="OpenSansSemibold" />
                 <Label x:Name="LastReasonLabel" />
-                  <HorizontalStackLayout Spacing="8">
+                  <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                       <Label Text="Tray notifications"
+                          Margin="0,0,8,0"
                           VerticalOptions="Center" />
                       <Switch x:Name="NotificationsSwitch"
+                        Margin="0,0,8,0"
                         Toggled="OnNotificationsToggled"
                         SemanticProperties.Description="Tray notifications"
                         SemanticProperties.Hint="Enable or disable opt-in rate-limited system tray notifications" />
                       <Label x:Name="NotificationsStatusLabel"
                           FontSize="12"
                           VerticalOptions="Center" />
-                  </HorizontalStackLayout>
+                  </FlexLayout>
                   <Button x:Name="WhyThrottledButton"
                        Text="Why am I throttled?"
                        Clicked="OnToggleThrottleReasonsClicked" />
@@ -537,15 +555,15 @@
                 </Grid>
                 <Label Text="Recommended range: 3–18 background calls."
                        FontSize="11" />
-                <HorizontalStackLayout Spacing="8">
-                <Label Text="Cool-down" />
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                <Label Text="Cool-down" Margin="0,0,8,0" VerticalOptions="Center" />
                 <Picker x:Name="CooldownBehaviorPicker"
-                    WidthRequest="150"
+                    MinimumWidthRequest="130"
                     ItemsSource="{StaticResource CooldownModes}"
                     SelectedIndexChanged="OnConfigChanged"
                     SemanticProperties.Description="Cool-down behavior"
                     SemanticProperties.Hint="Choose Off, Mild, or Aggressive cooldown under high pressure" />
-                </HorizontalStackLayout>
+                </FlexLayout>
                 <Label Text="When pressure gets high, cooldown reduces active work to recover faster."
                        FontSize="12" />
                 <Label x:Name="EffectiveConcurrencyPreviewLabel"
@@ -667,15 +685,15 @@
                     ValueChanged="OnConfigChanged"
                     SemanticProperties.Description="Max prompt and context tokens clamp"
                     SemanticProperties.Hint="Range 256 to 32000 tokens" />
-                <HorizontalStackLayout Spacing="8">
-                <Label Text="Overflow" />
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                <Label Text="Overflow" Margin="0,0,8,0" VerticalOptions="Center" />
                 <Picker x:Name="OverflowBehaviorPicker"
-                    WidthRequest="150"
+                    MinimumWidthRequest="130"
                     ItemsSource="{StaticResource OverflowModes}"
                     SelectedIndexChanged="OnConfigChanged"
                     SemanticProperties.Description="Overflow behavior"
                     SemanticProperties.Hint="Choose TrimOldest, Deny, or QueueOnly when queues are full" />
-                </HorizontalStackLayout>
+                </FlexLayout>
                 <Label x:Name="MaxRetriesLabel" />
                 <Slider x:Name="MaxRetriesSlider"
                     Minimum="0"
@@ -742,20 +760,25 @@
                    SemanticProperties.HeadingLevel="Level2" />
                                 <Button Text="?" WidthRequest="44" HeightRequest="44" MinimumWidthRequest="44" MinimumHeightRequest="44" Padding="0" CommandParameter="Presets" Clicked="OnInlineHelpClicked" HorizontalOptions="Start" SemanticProperties.Description="Help for presets" />
                      <Label Text="Apply and persist practical local operating profiles." />
-                <HorizontalStackLayout Spacing="8">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                 <Button Text="Quiet (Laptop)"
+                    Margin="0,4,8,4"
                     Clicked="OnQuietPresetClicked" />
                 <Button Text="Balanced"
+                    Margin="0,4,8,4"
                     Clicked="OnBalancedPresetClicked" />
                 <Button Text="Performance"
+                    Margin="0,4,0,4"
                     Clicked="OnPerformancePresetClicked" />
-                </HorizontalStackLayout>
-                <HorizontalStackLayout Spacing="8">
+                </FlexLayout>
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                 <Button Text="Save Custom"
+                    Margin="0,4,8,4"
                     Clicked="OnSaveCustomPresetClicked" />
                 <Button Text="Load Custom"
+                    Margin="0,4,0,4"
                     Clicked="OnLoadCustomPresetClicked" />
-                </HorizontalStackLayout>
+                </FlexLayout>
                 <Label x:Name="PresetStatusLabel" />
                     <Label x:Name="PresetDiffLabel"
                        FontFamily="OpenSansSemibold"
@@ -784,14 +807,17 @@
                         SemanticProperties.Description="Recent client app"
                         SemanticProperties.Hint="Select an observed app to configure per-app overrides" />
                 </Grid>
-                <HorizontalStackLayout Spacing="8">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                     <Button Text="App Quiet"
+                        Margin="0,4,8,4"
                         Clicked="OnProfileQuietClicked" />
                     <Button Text="App Balanced"
+                        Margin="0,4,8,4"
                         Clicked="OnProfileBalancedClicked" />
                     <Button Text="App Performance"
+                        Margin="0,4,0,4"
                         Clicked="OnProfilePerformanceClicked" />
-                </HorizontalStackLayout>
+                </FlexLayout>
 
                 <Label x:Name="ProfileMaxConcurrencyLabel" />
                 <Slider x:Name="ProfileMaxConcurrencySlider"
@@ -865,64 +891,73 @@
                            FontSize="12" />
                        <Label Text="Diagnostics export contains config and event summaries only unless you explicitly opt into more detail."
                            FontSize="12" />
-                       <HorizontalStackLayout Spacing="8">
+                       <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                         <Label Text="Include verbose diagnostics"
+                            Margin="0,0,8,0"
                             VerticalOptions="Center" />
                         <Switch x:Name="IncludeVerboseSwitch"
                              IsToggled="False"
                              SemanticProperties.Description="Include verbose diagnostics"
                              SemanticProperties.Hint="Opt into extra detail in exported diagnostics bundles" />
-                       </HorizontalStackLayout>
+                       </FlexLayout>
                        <Button Text="Show me exactly what's in export"
                             Clicked="OnPreviewDiagnosticsClicked" />
                        <Label x:Name="DiagnosticsPreviewLabel"
                            FontSize="12" />
                       </VerticalStackLayout>
                   </Border>
-                <HorizontalStackLayout Spacing="8">
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                 <Button Text="Export Diagnostics"
+                    Margin="0,4,8,4"
                     Clicked="OnExportDiagnosticsClicked" />
                 <Button Text="Copy Status Summary"
+                    Margin="0,4,8,4"
                     Clicked="OnCopySummaryClicked" />
                     <Button x:Name="PauseEventsButton"
                         Text="Pause"
+                        Margin="0,4,8,4"
                         Clicked="OnPauseEventsClicked" />
                     <Button Text="Copy last 50"
+                        Margin="0,4,0,4"
                         Clicked="OnCopyLast50Clicked" />
-                </HorizontalStackLayout>
-                <HorizontalStackLayout Spacing="8">
+                </FlexLayout>
+                <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                     <Label Text="Include file paths in support bundle"
+                           Margin="0,0,8,0"
                            VerticalOptions="Center" />
                     <Switch x:Name="IncludePathsSwitch"
                             SemanticProperties.Description="Include file paths in support bundle"
                             SemanticProperties.Hint="Include local file paths when exporting diagnostics" />
-                </HorizontalStackLayout>
-                    <HorizontalStackLayout Spacing="12">
-                    <HorizontalStackLayout Spacing="4">
+                </FlexLayout>
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" Margin="0,2,12,2">
                         <Switch x:Name="FilterLeaseSwitch"
                             IsToggled="True"
+                            Margin="0,0,4,0"
                             Toggled="OnEventFilterToggled"
                             SemanticProperties.Description="Filter lease events"
                             SemanticProperties.Hint="Show or hide lease events in the live event tail" />
                         <Label Text="Leases" VerticalOptions="Center" />
-                    </HorizontalStackLayout>
-                    <HorizontalStackLayout Spacing="4">
+                    </FlexLayout>
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" Margin="0,2,12,2">
                         <Switch x:Name="FilterPressureSwitch"
                             IsToggled="True"
+                            Margin="0,0,4,0"
                             Toggled="OnEventFilterToggled"
                             SemanticProperties.Description="Filter pressure events"
                             SemanticProperties.Hint="Show or hide pressure events in the live event tail" />
                         <Label Text="Pressure" VerticalOptions="Center" />
-                    </HorizontalStackLayout>
-                    <HorizontalStackLayout Spacing="4">
+                    </FlexLayout>
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center" Margin="0,2,0,2">
                         <Switch x:Name="FilterConfigSwitch"
                             IsToggled="True"
+                            Margin="0,0,4,0"
                             Toggled="OnEventFilterToggled"
                             SemanticProperties.Description="Filter config events"
                             SemanticProperties.Hint="Show or hide configuration events in the live event tail" />
                         <Label Text="Config" VerticalOptions="Center" />
-                    </HorizontalStackLayout>
-                    </HorizontalStackLayout>
+                    </FlexLayout>
+                    </FlexLayout>
                 <Label x:Name="DiagnosticsPathLabel" />
                 <Button x:Name="ToggleTechnicalDetailsButton"
                         Text="Show technical details"

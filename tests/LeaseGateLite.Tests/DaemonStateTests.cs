@@ -1050,4 +1050,57 @@ public sealed class DaemonStateTests : IDisposable
         Assert.InRange(status.ActiveCalls, 0, status.EffectiveConcurrency);
         Assert.InRange(status.InteractiveQueueDepth + status.BackgroundQueueDepth, 1, 500);
     }
+
+    [Fact]
+    public void LiteConfig_CanonicalHelpers_CloneCompareCountDiffAndValidate()
+    {
+        var baseline = new LiteConfig();
+        var copy = baseline.Clone();
+        Assert.True(baseline.ValueEquals(copy));
+        Assert.Equal(0, baseline.CountDifferences(copy));
+        Assert.Empty(baseline.DiffTo(copy));
+        Assert.Empty(baseline.Validate());
+
+        copy.MaxConcurrency = 12;
+        copy.CooldownBehavior = CooldownBehavior.Aggressive;
+        Assert.False(baseline.ValueEquals(copy));
+        Assert.Equal(2, baseline.CountDifferences(copy));
+        var diffs = baseline.DiffTo(copy);
+        Assert.Equal(2, diffs.Count);
+        Assert.Contains(diffs, d => d.Field == nameof(LiteConfig.MaxConcurrency) && d.Before == "8" && d.After == "12");
+        Assert.Contains(diffs, d => d.Field == nameof(LiteConfig.CooldownBehavior) && d.Before == "Mild" && d.After == "Aggressive");
+    }
+
+    [Fact]
+    public async Task AsyncEndpointsAndRingBuffer_HandleWraparoundAndBinarySearchCleanly()
+    {
+        var state = CreateState();
+        for (var i = 0; i < 2100; i++)
+        {
+            state.SetPressureMode(i % 2 == 0 ? PressureMode.Normal : PressureMode.Spiky);
+        }
+
+        var tail = state.GetEvents(1000);
+        Assert.Equal(1000, tail.Events.Count);
+        var pivotId = tail.Events[^10].Id;
+        var stream = await state.WaitForEventsAsync(pivotId, 0);
+        Assert.Equal(9, stream.Events.Count);
+        Assert.All(stream.Events, e => Assert.True(e.Id > pivotId));
+
+        var status = await state.GetStatusAsync();
+        Assert.True(status.Connected);
+
+        var applied = await state.ApplyPresetAsync("Performance");
+        Assert.True(applied.Success);
+        Assert.Equal(14, applied.AppliedConfig.MaxConcurrency);
+
+        var reset = await state.ResetConfigAsync(apply: true);
+        Assert.True(reset.Success);
+        Assert.Equal(8, reset.AppliedConfig.MaxConcurrency);
+
+        var exported = await state.ExportDiagnosticsAsync(includePaths: false, includeVerbose: false);
+        Assert.True(exported.Exported);
+        Assert.True(File.Exists(exported.OutputPath));
+        File.Delete(exported.OutputPath);
+    }
 }

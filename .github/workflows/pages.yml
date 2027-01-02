@@ -35,6 +35,10 @@ jobs:
         working-directory: site
         run: npm ci
 
+      - name: Dependency audit (site)
+        working-directory: site
+        run: npm audit --audit-level=moderate
+
       - name: Type check site
         working-directory: site
         run: npm run check

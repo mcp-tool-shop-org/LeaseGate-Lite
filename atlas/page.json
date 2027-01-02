@@ -48,80 +48,35 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 12,
+      "added": 10,
       "assigned": 0,
-      "changed": 0,
+      "changed": 24,
       "moved": 0,
-      "parts": 8,
-      "removed": 0,
+      "parts": 9,
+      "removed": 1,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI now also runs scripts/check-nuget-vulnerabilities.ps1.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "scripts/check-nuget-vulnerabilities.ps1"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Release (.github/workflows/release.yml) is a new door. It starts when a tag matching `v*` is pushed; or by hand. It runs scripts/check-nuget-vulnerabilities.ps1, scripts/package.ps1 and tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj. It builds src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj. It checks Directory.Build.props and src/LeaseGateLite.App/LeaseGateLite.App.csproj.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "Directory.Build.props",
-          "scripts/check-nuget-vulnerabilities.ps1",
-          "scripts/package.ps1",
-          "src/LeaseGateLite.App/LeaseGateLite.App.csproj",
-          "src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj",
-          "tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "scripts/install-local.ps1 is now read by scripts/package.ps1.",
-        "subjects": [
-          "scripts/install-local.ps1",
-          "scripts/package.ps1"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj is now also read by .github/workflows/release.yml.",
-        "subjects": [
-          "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj",
-          ".github/workflows/release.yml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj is now also read by .github/workflows/release.yml.",
-        "subjects": [
-          "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj",
-          ".github/workflows/release.yml"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "12 files added, across 8 parts.",
+        "sentence": "Nothing structural changed since 2026-12-30; 10 files added, 1 removed and 24 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "150a6ba885f35145f1dbef4a6655e92329889b6a",
-      "generatedAt": "2026-12-30T00:46:21.243Z"
+      "commit": "5b96f81fdaa5469513b7284116848643860f6c09",
+      "generatedAt": "2026-12-30T00:46:33.242Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "5b96f81fdaa5469513b7284116848643860f6c09",
+  "commit": "41df78e12d3f73a5ba4ffa72ff7d02ca3fd91fe5",
   "defaultBranch": "main",
-  "derived": "9 parts, mostly C# (43 files), PowerShell (10), CSS (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 4 doors; CI and Release each reach 5 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages.",
+  "derived": "9 parts, mostly C# (48 files), PowerShell (10), Astro (3), TypeScript (3), CSS (2) and JavaScript (1). Work enters through 4 doors; CI and Release each reach 5 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages.",
   "doors": [
     {
       "builds": [
@@ -155,7 +110,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 8
         },
         {
           "boundary": "tests",
@@ -251,7 +206,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 8
         }
       ],
       "runs": [
@@ -299,7 +254,7 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-30T00:46:33.242Z",
+  "generatedAt": "2027-01-02T04:18:01.593Z",
   "limits": [
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
