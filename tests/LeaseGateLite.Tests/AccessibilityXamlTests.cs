@@ -284,7 +284,7 @@ public sealed class AccessibilityXamlTests
         Assert.Contains("ReflowThreeCardGrid(LiveMetricsGrid", mainPage, StringComparison.Ordinal);
 
         // App csproj pins win-x64 RID so Dependabot lockfile updates match CI restore
-        Assert.Contains("<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>", appCsproj, StringComparison.Ordinal);
+        Assert.Contains("<RuntimeIdentifier Condition=\"'$(RuntimeIdentifier)' == ''\">win-x64</RuntimeIdentifier>", appCsproj, StringComparison.Ordinal);
 
         // Daemon Program.cs propagates CLI router exit codes
         Assert.Contains("return cliOutcome.ExitCode;", daemonProgram, StringComparison.Ordinal);
