@@ -27,24 +27,7 @@ public static class CustomPresetCodec
                 return false;
             }
 
-            if (parsed.ConfigVersion != 1
-                || parsed.MaxConcurrency is < 1 or > 32
-                || parsed.InteractiveReserve is < 0 or > 16
-                || parsed.BackgroundCap is < 0 or > 32
-                || parsed.SoftThresholdPercent is < 40 or > 95
-                || parsed.HardThresholdPercent is < 50 or > 99
-                || parsed.HardThresholdPercent <= parsed.SoftThresholdPercent
-                || parsed.RecoveryRatePercent is < 5 or > 100
-                || parsed.SmoothingPercent is < 5 or > 95
-                || parsed.MaxOutputTokensClamp is < 64 or > 4096
-                || parsed.MaxPromptTokensClamp is < 256 or > 32000
-                || parsed.MaxRetries is < 0 or > 8
-                || parsed.RetryBackoffMs is < 100 or > 5000
-                || parsed.RequestsPerMinute is < 10 or > 1000
-                || parsed.TokensPerMinute is < 1000 or > 500000
-                || parsed.BurstAllowance is < 1 or > 100
-                || !Enum.IsDefined(parsed.CooldownBehavior)
-                || !Enum.IsDefined(parsed.OverflowBehavior))
+            if (parsed.Validate().Count > 0)
             {
                 errorMessage = "Custom preset values are out of range.";
                 return false;

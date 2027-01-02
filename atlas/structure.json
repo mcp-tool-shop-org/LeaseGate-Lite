@@ -21,15 +21,15 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "cd1da75e71cb2172b32fd713c784c62bc9e30d1c17721797db8c3267136c2b56",
+          "hash": "5a31e0744e8abc4cee1160246d45fcbbb8d966f998315e0501f38226fbd44cc5",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "4e5bd0bb74171587f7c0270bf22b7b07ac9f3287bdd2060722a25c34d50747ca",
+          "hash": "97a95e5c79208c3afa7af8cbb00b89426725074365fb55620873a570334f90cb",
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "3a02d6160c2912d1dd51d26001749edb72299bbb0837d37a941a85ad0c96fc96",
+          "hash": "62039429c3ad0efec5bffd5a9c2c8d5c91c6b53070424e5ee600822e2249016b",
           "path": ".github/workflows/release.yml"
         },
         {
@@ -76,19 +76,23 @@
           "path": "src/LeaseGateLite.App/AppShell.xaml.cs"
         },
         {
-          "hash": "11ecb9af615c82d1e5753d7c49f77343ddb89db6d9d04389f9b44813ce4013b2",
-          "path": "src/LeaseGateLite.App/DaemonApiClient.cs"
-        },
-        {
-          "hash": "be90e9bada539bed6b5af42b4317e2d887f219df0ed0041b5064ba7325de2bb2",
+          "hash": "d0060478b454fb04a05d832bec3017785c7361843b79a4358bbf544f4c5d1576",
           "path": "src/LeaseGateLite.App/LeaseGateLite.App.csproj"
         },
         {
-          "hash": "2c0641f84a51fa6b050c1fd3bd4789b3320d1dfcc1a05cea104d83b8f6b23d10",
+          "hash": "d85ab521deedce26f4dbca1497fcc59a9161b09544378f2b7f217b124e32eb5b",
+          "path": "src/LeaseGateLite.App/MainPage.ConfigAndPresets.cs"
+        },
+        {
+          "hash": "3df33e8c940971afeb102e8ed5bba19e125a8dfced8a9e88f95b78204feb7160",
+          "path": "src/LeaseGateLite.App/MainPage.DiagnosticsAndAudit.cs"
+        },
+        {
+          "hash": "621f9913ceadee0f8a4e74a6ab99859184572e426fb85b6c30522e3002382a2a",
           "path": "src/LeaseGateLite.App/MainPage.xaml"
         },
         {
-          "hash": "7d7b518a5f7d3276e7708a1fd8597c54f680b7f13b59b51a90a6378e435fb863",
+          "hash": "3aee0784544fe9905d93aa702598a435af196f9b1457f8cd910b64f806e6d422",
           "path": "src/LeaseGateLite.App/MainPage.xaml.cs"
         },
         {
@@ -200,7 +204,7 @@
           "path": "src/LeaseGateLite.App/Resources/Styles/Styles.xaml"
         },
         {
-          "hash": "bf5c581ed444a407b4d6465e059b3db2a9976036a614098c3b49303078bc018a",
+          "hash": "d1de7fbafee1dabb434c82cdc47462c7de26d065889aed8a2e0e093565715fc1",
           "path": "src/LeaseGateLite.App/packages.lock.json"
         }
       ],
@@ -223,12 +227,16 @@
       "externals": 0,
       "files": [
         {
-          "hash": "300ad3b29abcd0173e33fe36dbab1404862ee60880d1bcc5a1bf10eb040078f0",
+          "hash": "1d28ccc63f2f6115c3d75a751bfd9c6aecd4f00b7eef391d21d32f1c94b4e92b",
           "path": "src/LeaseGateLite.Contracts/ConfigModels.cs"
         },
         {
           "hash": "da3ba541c628234467f1e026967132a7d1462d66405cb545747b779f696c9147",
           "path": "src/LeaseGateLite.Contracts/CrashLogWriter.cs"
+        },
+        {
+          "hash": "ed1f4df93010f583e6cc1459c6f9901b5297bedf42c9f9d3e7541c4cf254a804",
+          "path": "src/LeaseGateLite.Contracts/DaemonApiClient.cs"
         },
         {
           "hash": "412ba75fa9fe57c953d990918194791e679e900564a2e99631a2b9297d837dc7",
@@ -243,7 +251,7 @@
           "path": "src/LeaseGateLite.Contracts/DaemonVersionInfo.cs"
         },
         {
-          "hash": "9aa4b403e79a761700f0c0492bc1a5a52b84f3201d75b14997582acc417ff0ab",
+          "hash": "88ccd562ba82bc42d6d166cc3870dc62076f73043cc55de9e9e49b8636aff0e5",
           "path": "src/LeaseGateLite.Contracts/DesktopClientHelpers.cs"
         },
         {
@@ -259,7 +267,7 @@
           "path": "src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj"
         },
         {
-          "hash": "a1cc6fb4c30b425f4e03b9e02c7b6a6f2ff4b67189b0c51377b7f868fdccbd9d",
+          "hash": "e70768233226f1c5d1a814e06591fa9a7ea3393a7802b893c27d0922cd57e2aa",
           "path": "src/LeaseGateLite.Contracts/OwnerOnlyAcl.cs"
         },
         {
@@ -310,7 +318,11 @@
           "path": "src/LeaseGateLite.Daemon/AutostartManager.cs"
         },
         {
-          "hash": "c34533acefc3a84489455541e0fdfe342b9aab04baeabf877e81c47773f191e2",
+          "hash": "efb65b7a1424cd93f1ef7a31c6acdf788228ba9fea0171c8a2aa91c895dc465e",
+          "path": "src/LeaseGateLite.Daemon/BoundedRingBuffer.cs"
+        },
+        {
+          "hash": "3f0029d0a54c0d7f518abd6f1f79e217b592bdeb5f5d2a5565a1732a0eac18bf",
           "path": "src/LeaseGateLite.Daemon/DaemonHost.cs"
         },
         {
@@ -318,7 +330,15 @@
           "path": "src/LeaseGateLite.Daemon/DaemonSecurityMiddleware.cs"
         },
         {
-          "hash": "f0d019dc16294780367faf3aa85db81cf26b73b269dc6d08e80ed14e30128188",
+          "hash": "f8959ba623fb17e21993efd6f9c95c4e64aaf100dc5fecdc85bd24f3be735893",
+          "path": "src/LeaseGateLite.Daemon/DaemonState.Persistence.cs"
+        },
+        {
+          "hash": "97b70f87c8b1e2e87e93ac7af12189c9b9be2b63bc5900475a16396f881efa98",
+          "path": "src/LeaseGateLite.Daemon/DaemonState.Simulation.cs"
+        },
+        {
+          "hash": "b27ad961e53f6143d023f57804d3733aa46b99fff8b62ae88a8cd044d65f6b5a",
           "path": "src/LeaseGateLite.Daemon/DaemonState.cs"
         },
         {
@@ -334,7 +354,7 @@
           "path": "src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.http"
         },
         {
-          "hash": "90ed23b03a9f4379390c7c0c8769b39bdf65845d199462709e86f5c4a3f5e5b0",
+          "hash": "310486f25b1f52beec0681f854b214138cf77fcfc0d234f3c9cc9592d22449b1",
           "path": "src/LeaseGateLite.Daemon/Program.cs"
         },
         {
@@ -389,7 +409,7 @@
           "path": "src/LeaseGateLite.Tray/Program.cs"
         },
         {
-          "hash": "c5047804e802773f1c29ce2209603258d034eecf09d1c9ba16ec25102e36e613",
+          "hash": "094684cdbe6e2efe9aac703a7d9e33d8d34d2215516022b2c12b5412c2a15d4f",
           "path": "src/LeaseGateLite.Tray/TrayApplicationContext.cs"
         },
         {
@@ -424,7 +444,7 @@
           "path": ".gitignore"
         },
         {
-          "hash": "5d5378035300300bc4366836abde3b1a3f6fd14ad46095521c5c28abc1793cc3",
+          "hash": "70b7b784470d0704d3b43eb23a70d7a5369814b6f752ef993cc984a0c9f19bf1",
           "path": "CHANGELOG.md"
         },
         {
@@ -432,7 +452,7 @@
           "path": "CONTRIBUTING.md"
         },
         {
-          "hash": "5360a97a7c448dcd88aec943d615e2fd1f5d4ba6e225271a8904b1cc5b08ad13",
+          "hash": "7aa6af7549b35d2493791053550fd1626fbd6be69ed7eb33c8804415115b82fd",
           "path": "Directory.Build.props"
         },
         {
@@ -516,6 +536,10 @@
           "path": "get-crash-logs.ps1"
         },
         {
+          "hash": "6e0590c24e13f9792d37fa5ae42438f3e8775bc5a69d5926887c48aa8cab639a",
+          "path": "global.json"
+        },
+        {
           "hash": "670985233c51666ae298f53781cbf1e7b6a1359672da76e165fbea349077f2e2",
           "path": "logo.jpg"
         }
@@ -567,7 +591,7 @@
           "path": "scripts/package-v0.1.0.ps1"
         },
         {
-          "hash": "8a6e83d8778b7e1050f171ca1243cb61159e35141c9f4ce97c8418339e71e582",
+          "hash": "22f9404bee8521dde1774d68e06c6d981e901ff72e08d4cf5320b0719f13fc5b",
           "path": "scripts/package.ps1"
         },
         {
@@ -594,7 +618,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "ee4e5b6513f48dfc376cdbacbb7b7373e00020348460bcf2ff8ef0c109056f1e",
+          "hash": "1ac2cc7bafb39ce3cfd60fd8be91f89ea36be88bdd6bf9c7bd06bd6093110f79",
           "importNames": [
             {
               "form": "import",
@@ -650,12 +674,76 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "9c2770afdd8ea9490634647aefd8cb2a25aedf8dd704727ed8c172de2b121d36",
+          "hash": "f813ffbbf64508e03e18eb113eeb1a8ce7df1f122440c6dad7185c0b68712b3c",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "0bdc5963dca60a2ef172ddfd3257a71dd9df644cafac2ed2b3b7148bef62ee16",
+          "hash": "4a9b92a72ee64e517e819878746bc9ae33f87f65b0e4bd632f087f1b85e18e8e",
           "path": "site/package.json"
+        },
+        {
+          "hash": "e40cec6485276c79c6a9423dcf45a51d1e2274b6b5a307c9e75445c3d7eb585b",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 10,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components/MarkdownContent.astro",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 11,
+              "names": [
+                {
+                  "name": "wrapAccessibleTablesHtml"
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/site-theme",
+              "specifier": "@mcptoolshop/site-theme/accessible-tables",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40mcptoolshop/site-theme"
+            }
+          ],
+          "path": "site/src/components/MarkdownContent.astro"
+        },
+        {
+          "hash": "162d4923bfef0a7becac195418ada3878b4865cd056379cae5b3e90323ff6d85",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 11,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components/Search.astro",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            }
+          ],
+          "path": "site/src/components/Search.astro"
         },
         {
           "constantOnly": true,
@@ -717,6 +805,10 @@
         {
           "hash": "da1fdcec76faf04e70373528274025f683d53811c031c11fcd45d94223995289",
           "path": "site/src/content/docs/handbook/index.md"
+        },
+        {
+          "hash": "fc4b6213d414a9649901bf0f2e40b90ad89b14f1f8e95c5ac970094470286c75",
+          "path": "site/src/env.d.ts"
         },
         {
           "hash": "a931a1f9ed88fedd73c104076c4841c095db35a56284ca02c060212c21a51cde",
@@ -880,7 +972,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "ebb14dbea02f6763b36be311cef218992ffca36c5057e00df24609a7c61dbe81",
+          "hash": "aeb45c55808cb78512d28831862cd9aa7554ef83ec876a3d6ee27e44a36e91dd",
           "path": "tests/LeaseGateLite.Tests/AccessibilityXamlTests.cs"
         },
         {
@@ -888,15 +980,15 @@
           "path": "tests/LeaseGateLite.Tests/AssemblyInfo.cs"
         },
         {
-          "hash": "bbb2b28ec26cdb28425050fe578e7dd61e8b197df43a343bfea5a65927690092",
+          "hash": "9c05caf0eb8ffee5fc1a993e06b57bf43c91d37f9d73ba8b90c2d876ac58a1da",
           "path": "tests/LeaseGateLite.Tests/DaemonLifecycleAndHostTests.cs"
         },
         {
-          "hash": "9b8d05b8fa96edc6c30972ce548e0f1ef442971676822f8272ad87ba127a1d87",
+          "hash": "312c98e765509c5e31296ced0a4d81b659a70b03da44b295158fa3a62bb3fb96",
           "path": "tests/LeaseGateLite.Tests/DaemonSecurityAndConcurrencyTests.cs"
         },
         {
-          "hash": "589e91b103be05c07a1408884020f5393654d616354f6705c524139dfcef7409",
+          "hash": "802c175b591e4eabf7a29b152abeb284dfa71eeaf4e87e53c89b1d46b5f84738",
           "path": "tests/LeaseGateLite.Tests/DaemonStateTests.cs"
         },
         {
@@ -1175,7 +1267,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 8
         },
         {
           "boundary": "tests",
@@ -1306,6 +1398,14 @@
           "programs": [
             "npm"
           ],
+          "step": "Dependency audit (site)"
+        },
+        {
+          "dir": "site",
+          "job": "build",
+          "programs": [
+            "npm"
+          ],
           "step": "Type check site"
         },
         {
@@ -1382,7 +1482,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 8
         }
       ],
       "readers": [],
@@ -1758,8 +1858,8 @@
   "edges": [],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "5b96f81fdaa5469513b7284116848643860f6c09",
-    "tracked": 136
+    "commit": "41df78e12d3f73a5ba4ffa72ff7d02ca3fd91fe5",
+    "tracked": 145
   },
   "landings": [
     {

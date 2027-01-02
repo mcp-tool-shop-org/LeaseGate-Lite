@@ -540,7 +540,9 @@ public sealed class DaemonLifecycleAndHostTests
             Assert.False(state.GetNotificationsSettings().Enabled);
 
             var backups = Directory.GetFiles(tempDir, "*.corrupt.*.bak");
-            Assert.True(backups.Length >= 2, $"Expected at least 2 quarantined backups, got {backups.Length}");
+            Assert.Equal(2, backups.Length);
+            Assert.False(File.Exists(configPath), "Quarantine must move corrupt config file aside instead of copying.");
+            Assert.False(File.Exists(notificationsPath), "Quarantine must move corrupt notifications file aside instead of copying.");
 
             var events = state.GetEvents(50).Events;
             Assert.Contains(events, e => e.Message.Contains("invalid configuration quarantined", StringComparison.OrdinalIgnoreCase));
@@ -548,6 +550,126 @@ public sealed class DaemonLifecycleAndHostTests
         }
         finally
         {
+            CleanupDir(tempDir);
+        }
+    }
+
+    [Fact]
+    public async Task DaemonState_QuarantineDoesNotDuplicateOnRestart_AndPersistenceFailureDoesNotMutateLiveState()
+    {
+        var tempDir = CreateTempDir();
+        try
+        {
+            var configPath = Path.Combine(tempDir, "leasegatelite.config.json");
+            File.WriteAllText(configPath, "{corrupt-json");
+
+            using (var first = new DaemonState(new FakeSystemMetrics(), tempDir))
+            {
+                Assert.Equal(first.GetDefaults().MaxConcurrency, first.GetConfig().MaxConcurrency);
+            }
+
+            var backupsAfterFirst = Directory.GetFiles(tempDir, "*.corrupt.*.bak");
+            Assert.Single(backupsAfterFirst);
+
+            // Second restart must NOT create another backup because the corrupt source was moved aside.
+            using (var second = new DaemonState(new FakeSystemMetrics(), tempDir))
+            {
+                Assert.Equal(second.GetDefaults().MaxConcurrency, second.GetConfig().MaxConcurrency);
+            }
+
+            var backupsAfterSecond = Directory.GetFiles(tempDir, "*.corrupt.*.bak");
+            Assert.Single(backupsAfterSecond);
+
+            // Force persistence failure by occupying config & notifications paths with directories.
+            var failDir = CreateTempDir();
+            try
+            {
+                using var state = new DaemonState(new FakeSystemMetrics(), failDir);
+                var originalMax = state.GetConfig().MaxConcurrency;
+                Directory.CreateDirectory(Path.Combine(failDir, "leasegatelite.config.json"));
+                Directory.CreateDirectory(Path.Combine(failDir, "leasegatelite.notifications.json"));
+
+                var candidate = state.GetConfig();
+                candidate.MaxConcurrency = 16;
+
+                var syncConfigFail = state.ApplyConfig(candidate);
+                Assert.False(syncConfigFail.Success);
+                Assert.Equal(originalMax, state.GetConfig().MaxConcurrency);
+
+                var asyncConfigFail = await state.ApplyConfigAsync(candidate);
+                Assert.False(asyncConfigFail.Success);
+                Assert.Equal(originalMax, state.GetConfig().MaxConcurrency);
+
+                var syncNotifFail = state.SetNotificationsEnabled(true);
+                Assert.False(syncNotifFail.Success);
+                Assert.False(state.GetNotificationsSettings().Enabled);
+
+                var asyncNotifFail = await state.SetNotificationsEnabledAsync(true);
+                Assert.False(asyncNotifFail.Success);
+                Assert.False(state.GetNotificationsSettings().Enabled);
+            }
+            finally
+            {
+                CleanupDir(failDir);
+            }
+        }
+        finally
+        {
+            CleanupDir(tempDir);
+        }
+    }
+
+    [Fact]
+    public async Task SharedDaemonApiClient_RoundTripsStatusPresetsPauseNotificationsAndExport()
+    {
+        var tempDir = CreateTempDir();
+        var tokenPath = Path.Combine(tempDir, "daemon.token");
+
+        await using var app = DaemonAppBuilder.BuildApp(
+            Array.Empty<string>(),
+            new DaemonHostOptions(
+                EnableSimulation: false,
+                RequireAuth: true,
+                ListenUrl: "http://127.0.0.1:0",
+                TokenPath: tokenPath,
+                RuntimeDirectory: tempDir,
+                SystemMetrics: new FakeSystemMetrics(),
+                AutostartService: new FakeAutostartService(),
+                EnvironmentName: "Production"));
+
+        try
+        {
+            await app.StartAsync();
+            var baseUrl = app.Urls.Single();
+            using var http = CreateAuthenticatedClient(baseUrl, tokenPath);
+            var api = new DaemonApiClient(http);
+
+            var status = await api.GetStatusAsync(CancellationToken.None);
+            Assert.NotNull(status);
+            Assert.True(status!.Connected);
+
+            var preset = await api.ApplyPresetAsync("Quiet", CancellationToken.None);
+            Assert.NotNull(preset);
+            Assert.True(preset!.Success);
+            Assert.Equal(4, preset.AppliedConfig.MaxConcurrency);
+
+            var pause = await api.SetBackgroundPauseAsync(true, CancellationToken.None);
+            Assert.NotNull(pause);
+            Assert.True(pause!.Success);
+
+            var notif = await api.SetNotificationsSettingsAsync(true, CancellationToken.None);
+            Assert.NotNull(notif);
+            Assert.True(notif!.Success);
+            Assert.True((await api.GetNotificationsSettingsAsync(CancellationToken.None))?.Enabled);
+
+            var export = await api.ExportDiagnosticsAsync(includePaths: false, includeVerbose: false, CancellationToken.None);
+            Assert.NotNull(export);
+            Assert.True(export!.Exported);
+            Assert.True(File.Exists(export.OutputPath));
+        }
+        finally
+        {
+            await app.StopAsync();
             CleanupDir(tempDir);
         }
     }

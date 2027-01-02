@@ -16,14 +16,14 @@ var cliOutcome = DaemonCliRouter.TryHandleCliArgs(
 
 if (cliOutcome.Handled)
 {
-    return;
+    return cliOutcome.ExitCode;
 }
 
 using var singleInstance = new SingleInstanceGuard(MutexName);
 if (!singleInstance.Acquired)
 {
     Console.WriteLine("daemon already running; refusing second instance");
-    return;
+    return 0;
 }
 
 var app = DaemonAppBuilder.BuildApp(
@@ -31,3 +31,4 @@ var app = DaemonAppBuilder.BuildApp(
     new DaemonHostOptions(EnableSimulation: cliOutcome.EnableSimulation));
 
 app.Run();
+return 0;

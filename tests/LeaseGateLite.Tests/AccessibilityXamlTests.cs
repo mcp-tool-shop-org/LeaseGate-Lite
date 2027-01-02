@@ -149,6 +149,24 @@ public sealed class AccessibilityXamlTests
             .SingleOrDefault(b => b.Attribute(XamlNs + "Name")?.Value == "ChecklistPanel");
         Assert.NotNull(checklistPanel);
 
+        // Multi-button and multi-switch rows must use wrapping FlexLayout (never clipping HorizontalStackLayout)
+        var stickyBar = doc.Descendants(MauiNs + "Border")
+            .SingleOrDefault(b => b.Attribute(XamlNs + "Name")?.Value == "StickyPendingBar");
+        Assert.NotNull(stickyBar);
+        Assert.Contains(stickyBar!.Descendants(MauiNs + "FlexLayout"), f => string.Equals(f.Attribute("Wrap")?.Value, "Wrap", StringComparison.Ordinal));
+
+        var firstRunGoalGrid = doc.Descendants(MauiNs + "Grid")
+            .SingleOrDefault(g => g.Attribute(XamlNs + "Name")?.Value == "FirstRunGoalGrid");
+        Assert.NotNull(firstRunGoalGrid);
+        var liveMetricsGrid = doc.Descendants(MauiNs + "Grid")
+            .SingleOrDefault(g => g.Attribute(XamlNs + "Name")?.Value == "LiveMetricsGrid");
+        Assert.NotNull(liveMetricsGrid);
+
+        var clippingRows = doc.Descendants(MauiNs + "HorizontalStackLayout")
+            .Where(h => h.Descendants(MauiNs + "Button").Count() > 1 || h.Descendants(MauiNs + "Switch").Any())
+            .ToList();
+        Assert.Empty(clippingRows);
+
         var lowOpacityRangeBars = doc.Descendants(MauiNs + "BoxView")
             .Where(b => b.Attribute("Opacity")?.Value is { } opacity && double.TryParse(opacity, CultureInfo.InvariantCulture, out var parsed) && parsed < 1.0)
             .ToList();
@@ -235,8 +253,14 @@ public sealed class AccessibilityXamlTests
     [Fact]
     public void DesktopApps_EnforceAccessibilityFocusSafetyPollingAndAuthContracts()
     {
-        var mainPage = ReadRepoFile("src", "LeaseGateLite.App", "MainPage.xaml.cs");
+        var mainPage = string.Join(
+            Environment.NewLine,
+            ReadRepoFile("src", "LeaseGateLite.App", "MainPage.xaml.cs"),
+            ReadRepoFile("src", "LeaseGateLite.App", "MainPage.ConfigAndPresets.cs"),
+            ReadRepoFile("src", "LeaseGateLite.App", "MainPage.DiagnosticsAndAudit.cs"));
         var mauiProgram = ReadRepoFile("src", "LeaseGateLite.App", "MauiProgram.cs");
+        var appCsproj = ReadRepoFile("src", "LeaseGateLite.App", "LeaseGateLite.App.csproj");
+        var daemonProgram = ReadRepoFile("src", "LeaseGateLite.Daemon", "Program.cs");
         var tray = ReadRepoFile("src", "LeaseGateLite.Tray", "TrayApplicationContext.cs");
 
         // Accessibility announcements & focus restoration
@@ -253,9 +277,20 @@ public sealed class AccessibilityXamlTests
         Assert.Contains("SetStatusAndAnnounce(ProfilesStatusLabel", mainPage, StringComparison.Ordinal);
         Assert.Contains("SetStatusAndAnnounce(StartOnLoginStatusLabel", mainPage, StringComparison.Ordinal);
 
-        // Narrow reflow stacks ChecklistPanel above ControlScroll below 1080
+        // Narrow reflow stacks ChecklistPanel above ControlScroll below 1080 and reflows 3-card grids
         Assert.Contains("Grid.SetRow(ChecklistPanel, 0)", mainPage, StringComparison.Ordinal);
         Assert.Contains("Grid.SetRow(ControlScroll, 1)", mainPage, StringComparison.Ordinal);
+        Assert.Contains("ReflowThreeCardGrid(FirstRunGoalGrid", mainPage, StringComparison.Ordinal);
+        Assert.Contains("ReflowThreeCardGrid(LiveMetricsGrid", mainPage, StringComparison.Ordinal);
+
+        // App csproj pins win-x64 RID so Dependabot lockfile updates match CI restore
+        Assert.Contains("<RuntimeIdentifier Condition=\"'$(RuntimeIdentifier)' == ''\">win-x64</RuntimeIdentifier>", appCsproj, StringComparison.Ordinal);
+
+        // Daemon Program.cs propagates CLI router exit codes
+        Assert.Contains("return cliOutcome.ExitCode;", daemonProgram, StringComparison.Ordinal);
+
+        // Tray reuses shared DaemonApiClient from LeaseGateLite.Contracts
+        Assert.Contains("new DaemonApiClient(", tray, StringComparison.Ordinal);
 
         // Shared SingleFlightPoller, parallel startup fetch, non-blocking toast, safe custom preset & fixed audit marker
         Assert.Contains("SingleFlightPoller", mainPage, StringComparison.Ordinal);
@@ -312,11 +347,19 @@ public sealed class AccessibilityXamlTests
         var checklist = ReadRepoFile("USABILITY_CHECKLIST.md");
         Assert.Contains("WCAG 2.2 AA", checklist, StringComparison.Ordinal);
 
+        var astroConfig = ReadRepoFile("site", "astro.config.mjs");
+        Assert.Contains("Search: './src/components/Search.astro'", astroConfig, StringComparison.Ordinal);
+        Assert.Contains("MarkdownContent: './src/components/MarkdownContent.astro'", astroConfig, StringComparison.Ordinal);
+        Assert.Contains("site-search button[data-open-modal]", ReadRepoFile("site", "src", "components", "Search.astro"), StringComparison.Ordinal);
+        Assert.Contains("wrapAccessibleTablesHtml", ReadRepoFile("site", "src", "components", "MarkdownContent.astro"), StringComparison.Ordinal);
+
         var ciYml = ReadRepoFile(".github", "workflows", "ci.yml");
         Assert.Contains("site-check:", ciYml, StringComparison.Ordinal);
         Assert.Contains("npm audit --audit-level=moderate", ciYml, StringComparison.Ordinal);
         Assert.Contains("npm run check", ciYml, StringComparison.Ordinal);
         Assert.Contains("npm run build", ciYml, StringComparison.Ordinal);
+        Assert.Contains("(ci|pages)\\.yml", ciYml, StringComparison.Ordinal);
+        Assert.Contains("$BASE...$CURRENT_SHA", ciYml, StringComparison.Ordinal);
         Assert.Contains("Build & Test (.NET ${{ matrix.dotnet-version }})", ciYml, StringComparison.Ordinal);
         Assert.Contains("LeaseGateLite.Tray.csproj", ciYml, StringComparison.Ordinal);
         Assert.Contains("LeaseGateLite.App.csproj", ciYml, StringComparison.Ordinal);
@@ -326,6 +369,7 @@ public sealed class AccessibilityXamlTests
         Assert.Contains("cancel-in-progress: false", pagesYml, StringComparison.Ordinal);
         Assert.Contains("timeout-minutes:", pagesYml, StringComparison.Ordinal);
         Assert.Contains("cache: 'npm'", pagesYml, StringComparison.Ordinal);
+        Assert.Contains("npm audit --audit-level=moderate", pagesYml, StringComparison.Ordinal);
 
         var releaseYml = ReadRepoFile(".github", "workflows", "release.yml");
         Assert.Contains("actions/attest-build-provenance@", releaseYml, StringComparison.Ordinal);

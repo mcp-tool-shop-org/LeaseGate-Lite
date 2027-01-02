@@ -1,19 +1,14 @@
 # LeaseGate-Lite: how it works
 
-Mapped at 2026-12-30 from commit 5b96f81 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 41df78e by Atlas 1.28.0.
 
 ## What this is
 
-9 parts, mostly C# (43 files), PowerShell (10), CSS (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 4 doors; CI and Release each reach 5 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages.
+9 parts, mostly C# (48 files), PowerShell (10), Astro (3), TypeScript (3), CSS (2) and JavaScript (1). Work enters through 4 doors; CI and Release each reach 5 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages.
 
-## What changed since 2026-12-30 (150a6ba)
+## What changed since 2026-12-30 (5b96f81)
 
-- CI now also runs scripts/check-nuget-vulnerabilities.ps1.
-- Release (.github/workflows/release.yml) is a new door. It starts when a tag matching `v*` is pushed; or by hand. It runs scripts/check-nuget-vulnerabilities.ps1, scripts/package.ps1 and tests/LeaseGateLite.Tests/LeaseGateLite.Tests.csproj. It builds src/LeaseGateLite.Tray/LeaseGateLite.Tray.csproj. It checks Directory.Build.props and src/LeaseGateLite.App/LeaseGateLite.App.csproj.
-- scripts/install-local.ps1 is now read by scripts/package.ps1.
-- src/LeaseGateLite.Contracts/LeaseGateLite.Contracts.csproj is now also read by .github/workflows/release.yml.
-- src/LeaseGateLite.Daemon/LeaseGateLite.Daemon.csproj is now also read by .github/workflows/release.yml.
-- 12 files added, across 8 parts.
+Nothing structural changed since 2026-12-30; 10 files added, 1 removed and 24 changed content.
 
 ## What comes in
 

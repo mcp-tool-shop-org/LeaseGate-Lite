@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Net.Http.Json;
 using System.Windows.Forms;
 using LeaseGateLite.Contracts;
 
@@ -9,6 +8,7 @@ namespace LeaseGateLite.Tray;
 internal sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly HttpClient _httpClient;
+    private readonly DaemonApiClient _apiClient;
     private readonly NotifyIcon _notifyIcon;
     private readonly SingleFlightPoller _statusPoller;
     private readonly CancellationTokenSource _shutdownCts = new();
@@ -31,6 +31,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
         _httpClient.DefaultRequestHeaders.Add("X-Client-AppId", "LeaseGateLite.Tray");
         _httpClient.DefaultRequestHeaders.Add("X-Process-Name", "LeaseGateLite.Tray");
+        _apiClient = new DaemonApiClient(_httpClient);
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open Control Panel", null, (_, _) => OpenControlPanel());
@@ -233,7 +234,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         try
         {
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
-            var status = await _httpClient.GetFromJsonAsync<StatusSnapshot>("/status", linkedCts.Token).ConfigureAwait(false);
+            var status = await _apiClient.GetStatusAsync(linkedCts.Token).ConfigureAwait(false);
             if (status is null || IsDisposed)
             {
                 return false;
@@ -244,8 +245,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
             if (now - _lastNotificationsPollUtc >= TimeSpan.FromSeconds(30))
             {
                 _lastNotificationsPollUtc = now;
-                var notificationSettings = await _httpClient
-                    .GetFromJsonAsync<NotificationsSettingsResponse>("/notifications", linkedCts.Token)
+                var notificationSettings = await _apiClient
+                    .GetNotificationsSettingsAsync(linkedCts.Token)
                     .ConfigureAwait(false);
                 notificationsEnabled = notificationSettings?.Enabled == true;
             }
@@ -324,30 +325,25 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private async Task ApplyPresetAsync(string preset, CancellationToken cancellationToken)
     {
-        using var response = await _httpClient.PostAsJsonAsync(
-            "/preset/apply",
-            new PresetApplyRequest { Name = preset },
-            cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        var result = await _apiClient.ApplyPresetAsync(preset, cancellationToken).ConfigureAwait(false);
+        if (result is null || !result.Success)
+        {
+            throw new InvalidOperationException(result?.Message ?? "preset apply failed");
+        }
     }
 
     private async Task SetPauseBackgroundAsync(bool paused, CancellationToken cancellationToken)
     {
-        var pausedParam = paused ? "true" : "false";
-        using var response = await _httpClient.PostAsync(
-            $"/service/pause-background?paused={pausedParam}",
-            null,
-            cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        await _apiClient.SetBackgroundPauseAsync(paused, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SetNotificationsEnabledAsync(bool enabled, CancellationToken cancellationToken)
     {
-        using var response = await _httpClient.PostAsJsonAsync(
-            "/notifications",
-            new NotificationsUpdateRequest { Enabled = enabled },
-            cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        var result = await _apiClient.SetNotificationsSettingsAsync(enabled, cancellationToken).ConfigureAwait(false);
+        if (result is null || !result.Success)
+        {
+            throw new InvalidOperationException(result?.Message ?? "notifications update failed");
+        }
     }
 
     private async Task ExitDaemonAsync(CancellationToken cancellationToken)
@@ -362,8 +358,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             return;
         }
 
-        using var response = await _httpClient.PostAsync("/service/exit", null, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        await _apiClient.ExitDaemonAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static void OpenControlPanel()

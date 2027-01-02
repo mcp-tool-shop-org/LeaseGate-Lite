@@ -169,7 +169,7 @@
       },
       {
         "commits": 12,
-        "lines": 199,
+        "lines": 201,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -179,7 +179,7 @@
       },
       {
         "commits": 1,
-        "lines": 176,
+        "lines": 178,
         "path": ".github/workflows/release.yml"
       },
       {
@@ -189,12 +189,17 @@
       },
       {
         "commits": 1,
+        "lines": 5,
+        "path": "CHANGELOG.md"
+      },
+      {
+        "commits": 1,
         "lines": 71,
         "path": "CONTRIBUTING.md"
       },
       {
-        "commits": 1,
-        "lines": 14,
+        "commits": 2,
+        "lines": 16,
         "path": "Directory.Build.props"
       },
       {
@@ -219,7 +224,7 @@
       },
       {
         "commits": 7,
-        "lines": 134,
+        "lines": 147,
         "path": "atlas/README.md"
       },
       {
@@ -229,18 +234,23 @@
       },
       {
         "commits": 7,
-        "lines": 344,
+        "lines": 463,
         "path": "atlas/page.json"
       },
       {
         "commits": 7,
-        "lines": 860,
+        "lines": 951,
         "path": "atlas/statistics.json"
       },
       {
         "commits": 7,
-        "lines": 1867,
+        "lines": 2195,
         "path": "atlas/structure.json"
+      },
+      {
+        "commits": 1,
+        "lines": 6,
+        "path": "global.json"
       },
       {
         "commits": 1,
@@ -349,7 +359,7 @@
       },
       {
         "commits": 1,
-        "lines": 2166,
+        "lines": 407,
         "path": "src/LeaseGateLite.App/packages.lock.json"
       },
       {
@@ -389,7 +399,7 @@
       },
       {
         "commits": 2,
-        "lines": 184,
+        "lines": 201,
         "path": "src/LeaseGateLite.Contracts/OwnerOnlyAcl.cs"
       },
       {
@@ -429,7 +439,7 @@
       },
       {
         "commits": 3,
-        "lines": 1096,
+        "lines": 1116,
         "path": "src/LeaseGateLite.Daemon/DaemonState.cs"
       },
       {
@@ -488,18 +498,18 @@
         "path": "tests/LeaseGateLite.Tests/AssemblyInfo.cs"
       },
       {
-        "commits": 1,
-        "lines": 742,
+        "commits": 2,
+        "lines": 744,
         "path": "tests/LeaseGateLite.Tests/DaemonLifecycleAndHostTests.cs"
       },
       {
         "commits": 2,
-        "lines": 843,
+        "lines": 845,
         "path": "tests/LeaseGateLite.Tests/DaemonSecurityAndConcurrencyTests.cs"
       },
       {
-        "commits": 3,
-        "lines": 121,
+        "commits": 4,
+        "lines": 123,
         "path": "tests/LeaseGateLite.Tests/DaemonStateTests.cs"
       },
       {
@@ -523,9 +533,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-30T00:46:33.242Z",
+  "generatedAt": "2027-01-02T04:18:01.593Z",
   "generatedFrom": {
-    "commit": "5b96f81fdaa5469513b7284116848643860f6c09"
+    "commit": "41df78e12d3f73a5ba4ffa72ff7d02ca3fd91fe5"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -587,7 +597,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 35.25,
+    "appliedChangesetLimit": 37.5,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -596,16 +606,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T19:46:23-05:00",
-    "inScopeFiles": 141,
+    "headDate": "2026-12-29T21:56:14-05:00",
+    "inScopeFiles": 150,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 30,
+    "qualifyingCommits": 31,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-03T00:46:23.000Z",
+    "since": "2026-07-03T02:56:14.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
